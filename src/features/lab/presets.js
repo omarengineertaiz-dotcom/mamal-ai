@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.7 - Multisim Component Library (Fixed & Variable + Digital Logic + ANSI/IEC Symbols)
+ * Mamal AI v3.1.7.1 - Multisim Component Library (Fixed & Variable + Digital Logic + ANSI/IEC Symbols)
  */
 
 export const COMPONENT_GROUPS = [
@@ -157,7 +157,7 @@ export const COMPONENT_CATALOG = [
 
   // DIGITAL LOGIC
   {
-    group: 'digital', extraGroups: ['sources'], familyAr: 'مداخل رقمية', familyEn: 'DIGITAL_SOURCES',
+    group: 'sources', familyAr: 'مداخل رقمية', familyEn: 'DIGITAL_SOURCES',
     code: 'LOGIC_INPUT', kind: 'logic_input', icon: '0/1',
     labelAr: 'مصدر منطقي تفاعلي (0 / 1)', labelEn: 'Interactive Digital Input (0 / 1)',
     descAr: 'مدخل رقمي؛ انقر عليه مباشرة للتبديل بين 0 (LOW) و 1 (HIGH).',
@@ -166,7 +166,7 @@ export const COMPONENT_CATALOG = [
     ports: [{ suffix: 'q', role: 'output', label: 'Q' }],
   },
   {
-    group: 'digital', familyAr: 'مؤشرات رقمية', familyEn: 'DIGITAL_PROBES',
+    group: 'indicators', familyAr: 'مؤشرات رقمية', familyEn: 'DIGITAL_PROBES',
     code: 'LOGIC_PROBE', kind: 'logic_probe', icon: '🟢',
     labelAr: 'لمبة / مؤشر منطقي بمدخل واحد (PROBE)', labelEn: 'Single-Input Logic Probe Lamp',
     descAr: 'مؤشر منطقي يضيء عند استقبال 1 وينطفئ عند 0 (يدعم اختيار اللون من الإعدادات).',

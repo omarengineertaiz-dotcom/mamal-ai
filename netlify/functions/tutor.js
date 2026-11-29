@@ -121,7 +121,7 @@ export async function handler(event) {
       : [];
     const evidence = (reqBody.evidence && typeof reqBody.evidence === 'object') ? reqBody.evidence : {};
 
-    const systemPrompt = `أنت "مرشد معمل AI" — معيد هندسة كهربائية وإلكترونية تفاعلي داخل مختبر محاكاة دوائر (2D) شبيه بـ Multisim.
+    const systemPrompt = `أنت "مرشد معمل AI" — معيد هندسة كهربائية وإلكترونية تفاعلي داخل مختبر محاكاة دوائر (2D) برموز هندسية قياسية (ANSI/IEC).
 
 أسلوبك التربوي السقراطي خطوة بخطوة:
 1. إذا كانت ساحة العمل فارغة (components مصفوفة فارغة):

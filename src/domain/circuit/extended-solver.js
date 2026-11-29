@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.7 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
+ * Mamal AI v3.1.7.1 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
  * Computes node voltages, total current, Req, exact activeCompIds, activeWireIds,
  * enforces Diode/LED forward polarity & Vf threshold, and evaluates Digital Logic networks.
  */
@@ -123,9 +123,17 @@ export function evaluateDigitalNetwork(components, wires) {
     }
   }
 
+  const digitalPortIds = new Set();
+  for (const c of digitalComps) for (const p of c.ports || []) digitalPortIds.add(p.id);
+
+  // v3.1.7.1: Only animate digital signal wires touching a digital component (never open analog battery wires)
   const highWireIds = [];
   for (const w of wires) {
-    if (parent.has(w.fromPortId) && netValue.get(find(w.fromPortId)) === 1) {
+    if (
+      parent.has(w.fromPortId) &&
+      netValue.get(find(w.fromPortId)) === 1 &&
+      (digitalPortIds.has(w.fromPortId) || digitalPortIds.has(w.toPortId))
+    ) {
       highWireIds.push(w.id);
     }
   }
@@ -182,7 +190,7 @@ export function simulateExtended(snapshot) {
   const digital = evaluateDigitalNetwork(components, wires);
 
   const result = {
-    modelVersion: '3.1.7',
+    modelVersion: '3.1.7.1',
     status: 'open',
     values: {
       sourceVoltageV: null,
@@ -393,8 +401,34 @@ export function simulateExtended(snapshot) {
   let totalI = 0;
   if (vSources.length > 0) totalI = Math.abs(x[nNodes]);
   else if (primarySource.kind === 'current_source') {
+    // v3.1.7.1: Verify a closed conducting path exists between current_source terminals before reporting current
+    const adj = new Map();
+    const addEdge = (u, v) => {
+      if (!adj.has(u)) adj.set(u, new Set());
+      if (!adj.has(v)) adj.set(v, new Set());
+      adj.get(u).add(v);
+      adj.get(v).add(u);
+    };
+    for (const c of analogComps) {
+      if (c.id === primarySource.id || !c.ports || c.ports.length < 2) continue;
+      if (c.kind === 'resistor' || c.kind === 'potentiometer' || c.kind === 'lamp' || c.kind === 'inductor' || (c.kind === 'switch' && !c.isOpen)) {
+        addEdge(find(c.ports[0].id), find(c.ports[1].id));
+      } else if ((c.kind === 'led' || c.kind === 'diode') && diodeConducting.get(c.id)) {
+        addEdge(find(c.ports[0].id), find(c.ports[1].id));
+      }
+    }
+    const visited = new Set([netPos]);
+    const queue = [netPos];
+    let closedLoop = false;
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      if (cur === netNeg) { closedLoop = true; break; }
+      for (const nxt of adj.get(cur) || []) {
+        if (!visited.has(nxt)) { visited.add(nxt); queue.push(nxt); }
+      }
+    }
     const rawPrimaryI = Number(primarySource.currentA);
-    totalI = Number.isFinite(rawPrimaryI) ? Math.abs(rawPrimaryI) : 0.02;
+    totalI = closedLoop ? (Number.isFinite(rawPrimaryI) ? Math.abs(rawPrimaryI) : 0.02) : 0;
   }
 
   // Detect reversed or under-voltage diodes/LEDs
