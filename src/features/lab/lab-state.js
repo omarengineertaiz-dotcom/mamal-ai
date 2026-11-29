@@ -93,6 +93,38 @@ export function commitMove(state, previousPos, currentPos, componentId = state.s
 }
 
 /**
+ * Commits a multi-component group drag to the history stack in a single atomic Undo step (v3.1.7).
+ */
+export function commitGroupMove(state, groupStarts) {
+  if (!groupStarts || groupStarts.size === 0) return false;
+  let moved = false;
+  for (const [id, orig] of groupStarts.entries()) {
+    const comp = state.components.find((c) => c.id === id);
+    if (comp && (comp.position.x !== orig.x || comp.position.y !== orig.y)) {
+      moved = true;
+      break;
+    }
+  }
+  if (!moved) return false;
+
+  state.history.push({
+    components: deepClone(
+      state.components.map((c) => {
+        const orig = groupStarts.get(c.id);
+        return orig ? { ...c, position: { x: orig.x, y: orig.y } } : c;
+      })
+    ),
+    wires: deepClone(state.wires),
+  });
+  if (state.history.length > MAX_HISTORY) {
+    state.history.shift();
+  }
+  state.future = [];
+  state.revision++;
+  return true;
+}
+
+/**
  * Removes a component and cascades to delete all attached wires.
  */
 export function removeComponent(state, componentId) {

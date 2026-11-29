@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.6 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
+ * Mamal AI v3.1.7 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
  * Computes node voltages, total current, Req, exact activeCompIds, activeWireIds,
  * enforces Diode/LED forward polarity & Vf threshold, and evaluates Digital Logic networks.
  */
@@ -41,16 +41,42 @@ export function evaluateDigitalNetwork(components, wires) {
   const find = (id) => {
     let cur = id;
     while (parent.get(cur) !== cur) cur = parent.get(cur);
+    let walk = id;
+    while (parent.get(walk) !== cur) {
+      const next = parent.get(walk);
+      parent.set(walk, cur);
+      walk = next;
+    }
     return cur;
   };
+  const union = (a, b) => {
+    if (parent.has(a) && parent.has(b)) parent.set(find(a), find(b));
+  };
   for (const w of wires) {
-    if (parent.has(w.fromPortId) && parent.has(w.toPortId)) {
-      parent.set(find(w.fromPortId), find(w.toPortId));
+    union(w.fromPortId, w.toPortId);
+  }
+  // v3.1.7: Bridge closed switches & inductors inside digital logic networks so switches feed gates reliably
+  for (const c of components) {
+    if ((c.kind === 'switch' && !c.isOpen) || c.kind === 'inductor') {
+      if (c.ports && c.ports.length >= 2) union(c.ports[0].id, c.ports[1].id);
     }
   }
 
   const netValue = new Map();
   const logicStates = {};
+
+  // v3.1.7: Allow DC power sources (>= 1.5V) to drive HIGH (1) on positive terminal and LOW (0) on negative
+  for (const c of components) {
+    if (c.kind === 'dc_source' && c.ports && c.ports.length >= 2) {
+      const v = Number(c.voltageV);
+      if (Number.isFinite(v) && v >= 1.5) {
+        netValue.set(find(c.ports[0].id), 1);
+      }
+      if (!netValue.has(find(c.ports[1].id))) {
+        netValue.set(find(c.ports[1].id), 0);
+      }
+    }
+  }
 
   for (const c of digitalComps) {
     if (c.kind === 'logic_input') {
@@ -156,7 +182,7 @@ export function simulateExtended(snapshot) {
   const digital = evaluateDigitalNetwork(components, wires);
 
   const result = {
-    modelVersion: '3.1.6',
+    modelVersion: '3.1.7',
     status: 'open',
     values: {
       sourceVoltageV: null,

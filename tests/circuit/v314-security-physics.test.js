@@ -226,5 +226,86 @@ test('V316-UI-001: index.html includes Flip 180 button, Netlify Form, and empty-
   assert.ok(html.includes('id="floatBtnFlip"'));
   assert.ok(html.includes('data-netlify="true"'));
   assert.ok(html.includes('ساحة العمل فارغة حالياً!'));
-  assert.ok(html.includes('v3.1.6'));
+  assert.match(html, /v3\.1\.[6-9]/);
+});
+
+
+test('V317-DIGITAL-001: Closed switch bridges logic_input(1) into OR gate and lights logic_probe; open switch blocks it', async () => {
+  const { evaluateDigitalNetwork } = await import('../../src/domain/circuit/extended-solver.js');
+  const buildCircuit = (swOpen) => ({
+    components: [
+      { id: 'in1', kind: 'logic_input', logicValue: 1, ports: [{ id: 'p_in1' }] },
+      { id: 'sw1', kind: 'switch', isOpen: swOpen, ports: [{ id: 'p_sw_a' }, { id: 'p_sw_b' }] },
+      { id: 'or1', kind: 'gate_or', ports: [{ id: 'p_or_a' }, { id: 'p_or_b' }, { id: 'p_or_y' }] },
+      { id: 'pr1', kind: 'logic_probe', ports: [{ id: 'p_pr_in' }] },
+    ],
+    wires: [
+      { id: 'w1', fromPortId: 'p_in1', toPortId: 'p_sw_a' },
+      { id: 'w2', fromPortId: 'p_sw_b', toPortId: 'p_or_a' },
+      { id: 'w3', fromPortId: 'p_or_y', toPortId: 'p_pr_in' },
+    ],
+  });
+  const closed = buildCircuit(false);
+  const resClosed = evaluateDigitalNetwork(closed.components, closed.wires);
+  assert.equal(resClosed.logicStates['or1'], 1);
+  assert.equal(resClosed.logicStates['pr1'], 1);
+
+  const open = buildCircuit(true);
+  const resOpen = evaluateDigitalNetwork(open.components, open.wires);
+  assert.equal(resOpen.logicStates['or1'], 0);
+  assert.equal(resOpen.logicStates['pr1'], 0);
+});
+
+test('V317-DIGITAL-002: DC source (5V) wired through closed switch drives OR gate output HIGH', async () => {
+  const { evaluateDigitalNetwork } = await import('../../src/domain/circuit/extended-solver.js');
+  const components = [
+    { id: 'bat1', kind: 'dc_source', voltageV: 5, ports: [{ id: 'p_pos' }, { id: 'p_neg' }] },
+    { id: 'sw1', kind: 'switch', isOpen: false, ports: [{ id: 'p_sw1' }, { id: 'p_sw2' }] },
+    { id: 'or1', kind: 'gate_or', ports: [{ id: 'p_a' }, { id: 'p_b' }, { id: 'p_y' }] },
+    { id: 'pr1', kind: 'logic_probe', ports: [{ id: 'p_pr' }] },
+  ];
+  const wires = [
+    { id: 'w1', fromPortId: 'p_pos', toPortId: 'p_sw1' },
+    { id: 'w2', fromPortId: 'p_sw2', toPortId: 'p_a' },
+    { id: 'w3', fromPortId: 'p_y', toPortId: 'p_pr' },
+  ];
+  const res = evaluateDigitalNetwork(components, wires);
+  assert.equal(res.logicStates['or1'], 1);
+  assert.equal(res.logicStates['pr1'], 1);
+});
+
+test('V317-STATE-001: commitGroupMove commits multi-component drag in one atomic Undo step', async () => {
+  const { createInitialLabState, addComponent, moveComponent, commitGroupMove, undo } = await import('../../src/features/lab/lab-state.js');
+  const st = createInitialLabState();
+  addComponent(st, { id: 'c1', kind: 'resistor', name: 'R1', position: { x: 100, y: 100 }, ports: [] });
+  addComponent(st, { id: 'c2', kind: 'resistor', name: 'R2', position: { x: 240, y: 100 }, ports: [] });
+  const starts = new Map([['c1', { x: 100, y: 100 }], ['c2', { x: 240, y: 100 }]]);
+  moveComponent(st, 'c1', { x: 160, y: 140 });
+  moveComponent(st, 'c2', { x: 300, y: 140 });
+  assert.equal(commitGroupMove(st, starts), true);
+  assert.equal(undo(st), true);
+  assert.deepEqual(st.components.find((c) => c.id === 'c1').position, { x: 100, y: 100 });
+  assert.deepEqual(st.components.find((c) => c.id === 'c2').position, { x: 240, y: 100 });
+});
+
+test('V317-CATALOG-001: LOGIC_INPUT appears in sources extraGroups and logic_probe renders custom probeColor', async () => {
+  const { COMPONENT_CATALOG, getSchematicSymbolMarkup } = await import('../../src/features/lab/presets.js');
+  const li = COMPONENT_CATALOG.find((c) => c.kind === 'logic_input');
+  assert.ok(li && Array.isArray(li.extraGroups) && li.extraGroups.includes('sources'));
+  const svg = getSchematicSymbolMarkup({ kind: 'logic_probe', probeColor: '#38BDF8' }, false, 1);
+  assert.ok(svg.includes('#38BDF8'));
+});
+
+test('V317-UI-001: index.html includes v3.1.7 UX & board stability upgrades', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(html.includes('id="propDigitalWrap"'));
+  assert.ok(html.includes('id="btnToggleSnap"'));
+  assert.ok(html.includes('id="floatBtnDrag"'));
+  assert.ok(html.includes('id="restoreSessionBanner"'));
+  assert.ok(html.includes('function centerAndFitCircuit()'));
+  assert.ok(html.includes('function clampViewBox()'));
+  assert.ok(html.includes('commitGroupMove(labState, dragContext.groupStarts)'));
+  assert.ok(html.includes('const isVertRot = ((comp.rotation || 0) % 180) === 90;'));
+  assert.ok(html.includes('v3.1.7'));
 });

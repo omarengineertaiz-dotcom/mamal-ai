@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.6 - Multisim Component Library (Fixed & Variable + Digital Logic + ANSI/IEC Symbols)
+ * Mamal AI v3.1.7 - Multisim Component Library (Fixed & Variable + Digital Logic + ANSI/IEC Symbols)
  */
 
 export const COMPONENT_GROUPS = [
@@ -157,7 +157,7 @@ export const COMPONENT_CATALOG = [
 
   // DIGITAL LOGIC
   {
-    group: 'digital', familyAr: 'مداخل رقمية', familyEn: 'DIGITAL_SOURCES',
+    group: 'digital', extraGroups: ['sources'], familyAr: 'مداخل رقمية', familyEn: 'DIGITAL_SOURCES',
     code: 'LOGIC_INPUT', kind: 'logic_input', icon: '0/1',
     labelAr: 'مصدر منطقي تفاعلي (0 / 1)', labelEn: 'Interactive Digital Input (0 / 1)',
     descAr: 'مدخل رقمي؛ انقر عليه مباشرة للتبديل بين 0 (LOW) و 1 (HIGH).',
@@ -169,9 +169,9 @@ export const COMPONENT_CATALOG = [
     group: 'digital', familyAr: 'مؤشرات رقمية', familyEn: 'DIGITAL_PROBES',
     code: 'LOGIC_PROBE', kind: 'logic_probe', icon: '🟢',
     labelAr: 'لمبة / مؤشر منطقي بمدخل واحد (PROBE)', labelEn: 'Single-Input Logic Probe Lamp',
-    descAr: 'مؤشر منطقي يضيء عند استقبال 1 وينطفئ عند 0.',
-    descEn: 'Single-input logic indicator lamp (lights on HIGH=1, off on LOW=0).',
-    defaults: {},
+    descAr: 'مؤشر منطقي يضيء عند استقبال 1 وينطفئ عند 0 (يدعم اختيار اللون من الإعدادات).',
+    descEn: 'Single-input logic indicator lamp (lights on HIGH=1, customizable color).',
+    defaults: { probeColor: '#22C55E' },
     ports: [{ suffix: 'in', role: 'input', label: 'IN' }],
   },
   {
@@ -324,10 +324,13 @@ export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0) {
     }
     case 'logic_probe': {
       const on = logicVal ? 1 : 0;
+      const col = (typeof comp.probeColor === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(comp.probeColor.trim())) ? comp.probeColor.trim() : '#22C55E';
       return `
-        <line x1="8" y1="40" x2="42" y2="40" stroke="${on ? '#22C55E' : stroke}" stroke-width="2.2"/>
-        <circle cx="62" cy="40" r="18" fill="${on ? '#22C55E' : 'rgba(148,163,184,0.12)'}" stroke="${on ? '#86EFAC' : stroke}" stroke-width="2.4"/>
-        <text x="62" y="46" text-anchor="middle" fill="${on ? '#0F172A' : stroke}" font-size="18" font-weight="900" font-family="monospace">${on}</text>
+        <line x1="8" y1="40" x2="40" y2="40" stroke="${on ? col : stroke}" stroke-width="2.2"/>
+        ${on ? `<circle cx="62" cy="40" r="23" fill="${col}" opacity="0.22"/>` : ''}
+        <circle cx="62" cy="40" r="18" fill="${on ? col : 'rgba(148,163,184,0.12)'}" stroke="${on ? '#FFFFFF' : stroke}" stroke-width="2.4"/>
+        <circle cx="56" cy="34" r="4" fill="#FFFFFF" opacity="${on ? '0.45' : '0.12'}"/>
+        <text x="62" y="46" text-anchor="middle" fill="${on ? '#0F172A' : stroke}" font-size="17" font-weight="900" font-family="monospace">${on}</text>
       `;
     }
     case 'gate_not':
