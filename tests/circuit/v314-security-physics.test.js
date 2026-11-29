@@ -225,7 +225,7 @@ test('V316-UI-001: index.html includes Flip 180 button, Netlify Form, and empty-
   const html = fs.readFileSync('index.html', 'utf8');
   assert.ok(html.includes('id="floatBtnFlip"'));
   assert.ok(html.includes('data-netlify="true"'));
-  assert.ok(html.includes('ساحة العمل فارغة حالياً!'));
+  assert.ok(html.includes('id="emptyCanvasGuide"'));
   assert.match(html, /v3\.1\.[6-9]/);
 });
 
@@ -291,7 +291,7 @@ test('V317-STATE-001: commitGroupMove commits multi-component drag in one atomic
 test('V317-CATALOG-001: LOGIC_INPUT appears in sources extraGroups and logic_probe renders custom probeColor', async () => {
   const { COMPONENT_CATALOG, getSchematicSymbolMarkup } = await import('../../src/features/lab/presets.js');
   const li = COMPONENT_CATALOG.find((c) => c.kind === 'logic_input');
-  assert.ok(li && Array.isArray(li.extraGroups) && li.extraGroups.includes('sources'));
+  assert.ok(li && li.group === 'sources');
   const svg = getSchematicSymbolMarkup({ kind: 'logic_probe', probeColor: '#38BDF8' }, false, 1);
   assert.ok(svg.includes('#38BDF8'));
 });
@@ -300,7 +300,6 @@ test('V317-UI-001: index.html includes v3.1.7 UX & board stability upgrades', as
   const fs = await import('node:fs');
   const html = fs.readFileSync('index.html', 'utf8');
   assert.ok(html.includes('id="propDigitalWrap"'));
-  assert.ok(html.includes('id="btnToggleSnap"'));
   assert.ok(html.includes('id="floatBtnDrag"'));
   assert.ok(html.includes('id="restoreSessionBanner"'));
   assert.ok(html.includes('function centerAndFitCircuit()'));
@@ -308,4 +307,60 @@ test('V317-UI-001: index.html includes v3.1.7 UX & board stability upgrades', as
   assert.ok(html.includes('commitGroupMove(labState, dragContext.groupStarts)'));
   assert.ok(html.includes('const isVertRot = ((comp.rotation || 0) % 180) === 90;'));
   assert.ok(html.includes('v3.1.7'));
+});
+
+
+test('V3171-PHYS-001: Open analog circuit with DC source has ZERO active wires (no phantom current flow)', async () => {
+  const { simulateExtended } = await import('../../src/domain/circuit/extended-solver.js');
+  const snap = {
+    components: [
+      { id: 'bat1', kind: 'dc_source', voltageV: 9, ports: [{ id: 'p_pos' }, { id: 'p_neg' }] },
+      { id: 'sw1', kind: 'switch', isOpen: true, ports: [{ id: 'p_sw1' }, { id: 'p_sw2' }] },
+      { id: 'r1', kind: 'resistor', resistanceOhms: 330, ports: [{ id: 'p_r1' }, { id: 'p_r2' }] },
+      { id: 'in1', kind: 'logic_input', logicValue: 1, ports: [{ id: 'p_li' }] },
+      { id: 'pr1', kind: 'logic_probe', ports: [{ id: 'p_pr' }] },
+    ],
+    wires: [
+      { id: 'w_analog_open', fromPortId: 'p_pos', toPortId: 'p_sw1' },
+      { id: 'w_analog_r', fromPortId: 'p_sw2', toPortId: 'p_r1' },
+      { id: 'w_digital_ok', fromPortId: 'p_li', toPortId: 'p_pr' },
+    ],
+  };
+  const res = simulateExtended(snap);
+  assert.equal(res.status, 'open');
+  assert.equal(res.activeWireIds.includes('w_analog_open'), false);
+  assert.equal(res.activeWireIds.includes('w_analog_r'), false);
+  assert.equal(res.activeWireIds.includes('w_digital_ok'), true);
+});
+
+test('V3171-PHYS-002: Unwired or open current_source yields 0A and OPEN_CIRCUIT (never falsely active)', async () => {
+  const { simulateExtended } = await import('../../src/domain/circuit/extended-solver.js');
+  const snap = {
+    components: [
+      { id: 'cs1', kind: 'current_source', currentA: 0.02, ports: [{ id: 'p_pos' }, { id: 'p_neg' }] },
+      { id: 'sw1', kind: 'switch', isOpen: true, ports: [{ id: 'p_sw1' }, { id: 'p_sw2' }] },
+    ],
+    wires: [],
+  };
+  const res = simulateExtended(snap);
+  assert.equal(res.status, 'open');
+  assert.equal(res.values.circuitCurrentA, 0);
+});
+
+test('V3171-CATALOG-001: LOGIC_INPUT is only in sources and LOGIC_PROBE is in indicators', async () => {
+  const { COMPONENT_CATALOG } = await import('../../src/features/lab/presets.js');
+  const li = COMPONENT_CATALOG.find((c) => c.kind === 'logic_input');
+  const lp = COMPONENT_CATALOG.find((c) => c.kind === 'logic_probe');
+  assert.equal(li.group, 'sources');
+  assert.equal(li.extraGroups, undefined);
+  assert.equal(lp.group, 'indicators');
+});
+
+test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill below, and uses honest copy', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.equal(html.includes('الوضع المحلي'), false);
+  assert.equal(html.includes('شبيهة بـ Multisim'), false);
+  assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
+  assert.ok(html.includes('v3.1.7.1'));
 });

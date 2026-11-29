@@ -257,7 +257,7 @@
     .chat-bubble.ai { background: rgba(255,129,44,0.12); border: 1px solid rgba(255,129,44,0.3); color: var(--text-primary); }
     .chat-bubble.user { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: var(--text-primary); align-self: flex-end; max-width: 90%; }
 
-    /* v3.1.7: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
+    /* v3.1.7.1: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
     @media (min-width: 769px) {
       .lab-side-drawer { width: 330px !important; max-width: min(340px, 34vw) !important; }
     }
@@ -275,11 +275,20 @@
     html[dir="rtl"] .restore-session-banner { transform: translateX(50%); }
     .restore-session-banner.visible { display: inline-flex; }
     body.theme-light .restore-session-banner { background: #FFFFFF; color: #0F172A; }
-    .float-drag-handle {
-      cursor: grab; touch-action: none; user-select: none; font-weight: 800;
-      padding: 2px 7px !important; color: var(--accent-orange) !important;
+    .float-drag-pill {
+      position: absolute; display: none; z-index: 33; align-items: center; justify-content: center;
+      padding: 3px 12px; border-radius: 999px; background: rgba(21,23,27,0.94);
+      border: 1px solid var(--accent-orange); color: var(--accent-orange);
+      font-size: 13px; font-weight: 800; cursor: grab; touch-action: none; user-select: none;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.4);
     }
-    .float-drag-handle:active { cursor: grabbing; }
+    .float-drag-pill.visible { display: inline-flex; }
+    .float-drag-pill:active { cursor: grabbing; }
+    body.theme-light .float-drag-pill { background: #FFFFFF; }
+    @media (max-width: 768px) {
+      .comp-floating-bar { padding: 2px 4px !important; gap: 2px !important; border-radius: 7px !important; }
+      .comp-floating-bar .lab-cmd-btn { min-height: 28px !important; padding: 2px 6px !important; font-size: 12px !important; }
+    }
     .lab-cmd-btn.snap-active {
       border-color: var(--accent-orange) !important;
       background: rgba(255,129,44,0.16) !important;
@@ -615,7 +624,7 @@
         <div class="brand-symbol">⚡</div>
         <div class="brand-text-title">
           <span data-i18n="brandName">معمل AI</span>
-          <span class="brand-badge">v3.1.7</span>
+          <span class="brand-badge">v3.1.7.1</span>
         </div>
       </a>
     </div>
@@ -671,7 +680,7 @@
               <div class="smoky-glass-panel feature-card"><div class="feature-icon-wrapper">⚡</div><h3 data-i18n="f1Title">محرك فيزيائي حتمي فوري</h3><p data-i18n="f1Desc">حسابات دقيقة وفق قانون أوم وقوانين كيرشوف مع تدرج تلقائي لوحدات القياس (A / mA / µA).</p></div>
               <div class="smoky-glass-panel feature-card"><div class="feature-icon-wrapper">🤖</div><h3 data-i18n="f2Title">مرشد ذكاء اصطناعي تفاعلي خطوة بخطوة</h3><p data-i18n="f2Desc">يرشدك لتنزيل القطع وتوصيلها خطوة بخطوة، ويتحقق من توصيلك الفعلي على اللوحة عند كتابة «تم».</p></div>
               <div class="smoky-glass-panel feature-card"><div class="feature-icon-wrapper">🛡️</div><h3 data-i18n="f3Title">بيئة معملية آمنة بالكامل</h3><p data-i18n="f3Desc">جرّب مختلف قيم الجهد والمقاومات بحرية تامة دون قلق من احتراق صمامات LED أو تلف القطع.</p></div>
-              <div class="smoky-glass-panel feature-card"><div class="feature-icon-wrapper">🖥️</div><h3 data-i18n="f4Title">واجهة ومكتبة شبيهة بـ Multisim</h3><p data-i18n="f4Desc">مساحة عمل كاملة مع Zoom/Pan، رموز هندسية قياسية، نافذة اختيار القطع، وتدوير 90°.</p></div>
+              <div class="smoky-glass-panel feature-card"><div class="feature-icon-wrapper">🖥️</div><h3 data-i18n="f4Title">واجهة ومكتبة منهجية برموز قياسية (ANSI/IEC)</h3><p data-i18n="f4Desc">مساحة عمل كاملة مع Zoom/Pan، رموز هندسية قياسية، نافذة اختيار القطع، وتدوير 90°.</p></div>
               <div class="smoky-glass-panel feature-card"><div class="feature-icon-wrapper">🌐</div><h3 data-i18n="f5Title">ثنائي اللغة (عربي / إنجليزي)</h3><p data-i18n="f5Desc">تبديل فوري وشامل للواجهة بالكامل بين العربية (RTL) والإنجليزية (LTR) مع وضع داكن وفاتح.</p></div>
               <div class="smoky-glass-panel feature-card"><div class="feature-icon-wrapper">💾</div><h3 data-i18n="f6Title">حفظ ومشاركة الدوائر (.mamal)</h3><p data-i18n="f6Desc">احفظ تجاربك على جهازك بامتداد .mamal وأعد فتحها في أي وقت للمراجعة أو التسليم.</p></div>
             </div>
@@ -765,7 +774,7 @@
                 <button type="button" class="lab-cmd-btn" id="btnZoomIn" style="border:none; min-height:26px; padding:2px 6px;" title="تكبير">+</button>
                 <button type="button" class="lab-cmd-btn" id="btnZoomReset" style="border:none; min-height:26px; padding:2px 6px;" title="توسيط واحتواء الدائرة (Center / Fit)">⌖</button>
               </div>
-              <button type="button" class="lab-cmd-btn snap-active" id="btnToggleSnap" title="تفعيل أو إيقاف المحاذاة للشبكة المغناطيسية (20px)">⊞ شبكة</button>
+              
 
               <!-- Hidden compatibility controls (keeps automated test suite green while keeping toolbar clean) -->
               <span style="display:none;">
@@ -810,14 +819,14 @@
                   <input type="range" id="floatLiveSlider" min="1" max="100" step="1" style="width:92px; accent-color:var(--accent-orange);" />
                   <span id="floatLiveVal" style="font-size:11px; font-family:var(--font-family-mono); color:var(--accent-orange); min-width:44px; direction:ltr;"></span>
                 </div>
-                <button type="button" class="lab-cmd-btn float-drag-handle" id="floatBtnDrag" title="اسحب لتحريك القطعة بأريحية">⠿</button>
                 <button type="button" class="lab-cmd-btn" id="floatBtnEdit" title="تعديل القيمة والإعدادات">⚙️</button>
                 <button type="button" class="lab-cmd-btn" id="floatBtnRotate" title="تدوير 90°">↻</button>
                 <button type="button" class="lab-cmd-btn" id="floatBtnFlip" title="عكس القطبية 180°">⇄</button>
                 <button type="button" class="lab-cmd-btn danger" id="floatBtnDelete" title="حذف">🗑️</button>
               </div>
+              <button type="button" class="float-drag-pill" id="floatBtnDrag" title="اسحب لتحريك القطعة">⠿ تحريك</button>
 
-              <!-- v3.1.7: Non-intrusive Auto-Restore Last Saved Session Banner -->
+              <!-- v3.1.7.1: Non-intrusive Auto-Restore Last Saved Session Banner -->
               <div class="restore-session-banner" id="restoreSessionBanner" role="status" aria-live="polite">
                 <span id="restoreSessionText">توجد جلسة سابقة محفوظة</span>
                 <button type="button" class="lab-cmd-btn snap-active" id="btnRestoreSession" style="min-height:26px; padding:3px 10px; font-size:11.5px;">استعادة</button>
@@ -1567,7 +1576,7 @@
       e.currentTarget.textContent = snapToGridEnabled ? (currentLang === 'ar' ? '⊞ شبكة' : '⊞ Grid') : (currentLang === 'ar' ? '⊞ حر' : '⊞ Free');
     });
 
-    // v3.1.7: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
+    // v3.1.7.1: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
     document.getElementById('circuitCanvas')?.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) {
@@ -1645,7 +1654,7 @@
       } else if (comp.kind === 'switch') {
         toggleSwitch(labState, comp.id); render(); return;
       } else if (comp.kind === 'logic_input' || comp.kind === 'logic_probe' || comp.kind?.startsWith('gate_')) {
-        // v3.1.7: Dedicated Digital Component Settings Modal
+        // v3.1.7.1: Dedicated Digital Component Settings Modal
         editingCompId = comp.id;
         propModal.dataset.field = 'digital';
         if (numericRow) numericRow.style.display = 'none';
@@ -1820,7 +1829,7 @@
       const svg = document.getElementById('circuitCanvas');
       if (!bar || !svg) return;
       const comp = labState.components.find((c) => c.id === labState.selectedComponentId);
-      if (!comp || selectedCompIds.size > 1 || labState.selectedPortId) { bar.classList.remove('visible'); return; }
+      if (!comp || selectedCompIds.size > 1 || labState.selectedPortId) { bar.classList.remove('visible'); document.getElementById('floatBtnDrag')?.classList.remove('visible'); return; }
       const ctm = svg.getScreenCTM();
       const wrapRect = svg.parentElement?.getBoundingClientRect();
       if (!ctm || !wrapRect) return;
@@ -1828,7 +1837,8 @@
       const isVert = (comp.rotation || 0) % 180 === 90;
       pt.x = comp.position.x + 60; pt.y = comp.position.y - (isVert ? 28 : 8);
       const screenPt = pt.matrixTransform(ctm);
-      // v3.1.7: Hide floating bar if selected component is panned outside visible viewport
+      // v3.1.7.1: Hide floating bar if selected component is panned outside visible viewport
+      const dragPill = document.getElementById('floatBtnDrag');
       if (
         screenPt.x < wrapRect.left - 30 ||
         screenPt.x > wrapRect.right + 30 ||
@@ -1836,6 +1846,7 @@
         screenPt.y > wrapRect.bottom + 30
       ) {
         bar.classList.remove('visible');
+        dragPill?.classList.remove('visible');
         return;
       }
       const slWrap = document.getElementById('floatLiveSliderWrap');
@@ -1864,6 +1875,16 @@
       const bh = bar.offsetHeight || 36;
       bar.style.left = `${Math.max(8, Math.min(wrapRect.width - bw - 8, screenPt.x - wrapRect.left - bw / 2))}px`;
       bar.style.top = `${Math.max(8, screenPt.y - wrapRect.top - bh - 10)}px`;
+      if (dragPill) {
+        const ptBot = svg.createSVGPoint();
+        ptBot.x = comp.position.x + 60;
+        ptBot.y = comp.position.y + (isVert ? 106 : 86);
+        const botScreen = ptBot.matrixTransform(ctm);
+        dragPill.classList.add('visible');
+        const dw = dragPill.offsetWidth || 72;
+        dragPill.style.left = `${Math.max(8, Math.min(wrapRect.width - dw - 8, botScreen.x - wrapRect.left - dw / 2))}px`;
+        dragPill.style.top = `${Math.min(wrapRect.height - 34, botScreen.y - wrapRect.top + 6)}px`;
+      }
     }
 
     document.getElementById('floatLiveSlider')?.addEventListener('input', (e) => {
@@ -1901,7 +1922,7 @@
       if (labState.selectedComponentId) { removeComponent(labState, labState.selectedComponentId); selectedCompIds.clear(); render(); }
     });
 
-    // v3.1.7: Dedicated mobile/touch drag handle on floating bar
+    // v3.1.7.1: Dedicated mobile/touch drag handle on floating bar
     (() => {
       const handle = document.getElementById('floatBtnDrag');
       let handleDrag = null;
@@ -2187,15 +2208,12 @@
           updateWiresVisuals();
         };
 
+        let lastWireDragged = false;
         const onWirePointerUp = (e) => {
           if (!wireDragContext || wireDragContext.wireId !== wire.id) return;
-          const wasClick = !wireDragContext.moved;
+          lastWireDragged = !!wireDragContext.moved;
           try { hit.releasePointerCapture(e.pointerId); } catch (_) {}
           wireDragContext = null;
-          if (wasClick) {
-            // v3.1.7: 1-click wire menu (delete + colors) immediately on tap/click
-            showWireContextMenu(wire.id, e.clientX, e.clientY);
-          }
         };
 
         [hit, path].forEach((el) => {
@@ -2203,7 +2221,13 @@
           el.addEventListener('pointermove', onWirePointerMove);
           el.addEventListener('pointerup', onWirePointerUp);
           el.addEventListener('pointercancel', onWirePointerUp);
-          el.addEventListener('click', (e) => e.stopPropagation());
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (lastWireDragged) { lastWireDragged = false; return; }
+            selectedWireId = wire.id;
+            syncSelectionClasses();
+            showWireContextMenu(wire.id, e.clientX, e.clientY);
+          });
           el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); selectedWireId = wire.id; syncSelectionClasses(); showWireContextMenu(wire.id, e.clientX, e.clientY); });
           el.addEventListener('dblclick', (e) => { e.stopPropagation(); selectedWireId = wire.id; syncSelectionClasses(); showWireContextMenu(wire.id, e.clientX, e.clientY); });
         });
@@ -2231,7 +2255,7 @@
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('class', 'component-rect');
         if (isVertRot) {
-          // v3.1.7: Rotate bounding frame on 90°/270° so symbol never clips outside box
+          // v3.1.7.1: Rotate bounding frame on 90°/270° so symbol never clips outside box
           rect.setAttribute('x', '20');
           rect.setAttribute('y', '-20');
           rect.setAttribute('width', '80');
@@ -2401,9 +2425,9 @@
           g.classList.remove('dragging');
           if (dragContext.hasMoved) {
             if (dragContext.groupStarts.size > 1) {
-              commitGroupMove(labState, dragContext.groupStarts);
+              commitGroupMove(labState, dragContext.groupStarts); circuitDirty = true;
             } else {
-              commitMove(labState, dragContext.startPos, comp.position);
+              commitMove(labState, dragContext.startPos, comp.position); circuitDirty = true;
             }
             dragContext = null;
             render();
@@ -2421,7 +2445,7 @@
 
       const eg = document.getElementById('emptyCanvasGuide');
       if (eg) eg.style.opacity = labState.components.length === 0 ? '0.8' : '0';
-      // v3.1.7: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
+      // v3.1.7.1: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
       try {
         if (labState.components.length > 0) {
           localStorage.setItem('mamal_ai_autosave_v3', buildSavePayload());
@@ -2450,6 +2474,7 @@
         wireOffsets.clear(); wireColors.clear();
         Object.entries(clean.wireOffsets).forEach(([k, v]) => wireOffsets.set(k, v));
         Object.entries(clean.wireColors).forEach(([k, v]) => wireColors.set(k, v));
+        circuitDirty = true;
         document.getElementById('restoreSessionBanner')?.classList.remove('visible');
         labState.revision++;
         render();
@@ -2559,7 +2584,7 @@
         labState.selectedPortId = portId;
         render();
       } else {
-        if (labState.selectedPortId !== portId) addWire(labState, labState.selectedPortId, portId);
+        if (labState.selectedPortId !== portId) { if (addWire(labState, labState.selectedPortId, portId)) circuitDirty = true; }
         else labState.selectedPortId = null;
         if (temp) temp.style.display = 'none';
         render();
@@ -2867,8 +2892,13 @@
           signal: controller.signal,
           body: JSON.stringify(payload),
         });
-        if (!resp.ok) throw new Error('API_UNAVAILABLE');
-        const data = await resp.json();
+        let data = null;
+        try { data = await resp.json(); } catch (_) {}
+        if (!resp.ok) {
+          const reason = data?.error || `HTTP_${resp.status}`;
+          const up = data?.upstreamStatus ? ` (Google HTTP ${data.upstreamStatus})` : '';
+          throw new Error(`${reason}${up}`);
+        }
         if (controller.signal.aborted && activeTutorAbortController !== controller) return;
         if (data?.message) {
           appendChatBubble('ai', data.message);
@@ -2880,38 +2910,22 @@
           }
           return;
         }
-        throw new Error('EMPTY');
+        throw new Error('EMPTY_GEMINI_RESPONSE');
       } catch (err) {
         if (activeTutorAbortController !== controller) return;
-        let fallbackMsg = '';
-        const qClean = questionText.trim().toLowerCase();
-        const isGuidedFlow = qClean.includes('أوم') || qClean.includes('اوم') || qClean.includes('ohm') || (guidedState && /^(تم|done|ok|جاهز|خلصت|أكملت)$/.test(qClean));
-        if (isGuidedFlow) {
-          fallbackMsg = runLocalGuidedFallback(questionText, sim);
-        } else if (labState.components.length === 0) {
-          fallbackMsg = currentLang === 'ar'
-            ? 'ساحة العمل فارغة حالياً! ما رأيك أن نبدأ معاً بأحد هذه التجارب؟\n1. دائرة قانون أوم وحماية LED (اكتب: أريد دائرة قانون أوم)\n2. مصباح مع مقاومة متغيرة (Potentiometer)\n3. بوابة منطقية AND مع مؤشر رقمي\nأو أضف أي قطعة من الشريط العلوي ثم اضغط «حلّل دائرتي الآن».'
-            : 'The workspace is currently empty! Would you like to try one of these circuits?\n1. Ohm’s Law & LED protection (type: Ohm’s Law)\n2. Lamp with variable resistor (Potentiometer)\n3. Digital AND gate with Logic Probe\nOr place any part from the top bar and click "Analyze My Circuit".';
-        } else {
-          try {
-            tutorAdapter.setSnapshotRevision(labState.revision);
-            const localResp = await tutorAdapter.getHint(payload);
-            fallbackMsg = localResp?.message || runLocalGuidedFallback(questionText, sim);
-            if (localResp?.suggestedAction?.kind === 'highlight' && localResp.suggestedAction.targetId) {
-              selectedCompIds.clear();
-              selectedCompIds.add(localResp.suggestedAction.targetId);
-              render();
-            }
-          } catch (_localErr) {
-            fallbackMsg = runLocalGuidedFallback(questionText, sim);
-          }
-        }
-        appendChatBubble('ai', fallbackMsg);
+        const code = err?.name === 'AbortError' ? 'TIMEOUT' : (err?.message || 'NETWORK_ERROR');
+        // v3.1.7.1: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
+        const errMsg = currentLang === 'ar'
+          ? `تعذّر الاتصال بخدمة Gemini AI حالياً (${code}).
+تحقّق من تفعيل GEMINI_API_KEY لبيئة الإنتاج والمعاينة في إعدادات Netlify أو جرّب مجدداً بعد لحظة.`
+          : `Could not reach Gemini AI right now (${code}).
+Verify GEMINI_API_KEY is enabled for Production & Deploy Previews in Netlify, then try again.`;
+        appendChatBubble('ai', errMsg);
         if (modeBadge) {
-          modeBadge.textContent = currentLang === 'ar' ? '🟠 الوضع المحلي' : '🟠 Local Mode';
-          modeBadge.style.color = 'var(--accent-orange)';
-          modeBadge.style.borderColor = 'rgba(255,129,44,0.35)';
-          modeBadge.style.background = 'rgba(255,129,44,0.16)';
+          modeBadge.textContent = currentLang === 'ar' ? `🔴 غير متصل (${code.slice(0, 18)})` : `🔴 Offline (${code.slice(0, 18)})`;
+          modeBadge.style.color = '#EF4444';
+          modeBadge.style.borderColor = 'rgba(239,68,68,0.45)';
+          modeBadge.style.background = 'rgba(239,68,68,0.14)';
         }
       } finally {
         clearTimeout(timeoutId);
