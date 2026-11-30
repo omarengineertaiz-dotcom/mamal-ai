@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.7.1 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
+ * Mamal AI v3.1.7.2 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
  * Computes node voltages, total current, Req, exact activeCompIds, activeWireIds,
  * enforces Diode/LED forward polarity & Vf threshold, and evaluates Digital Logic networks.
  */
@@ -126,7 +126,7 @@ export function evaluateDigitalNetwork(components, wires) {
   const digitalPortIds = new Set();
   for (const c of digitalComps) for (const p of c.ports || []) digitalPortIds.add(p.id);
 
-  // v3.1.7.1: Only animate digital signal wires touching a digital component (never open analog battery wires)
+  // v3.1.7.2: Only animate digital signal wires touching a digital component (never open analog battery wires)
   const highWireIds = [];
   for (const w of wires) {
     if (
@@ -190,7 +190,7 @@ export function simulateExtended(snapshot) {
   const digital = evaluateDigitalNetwork(components, wires);
 
   const result = {
-    modelVersion: '3.1.7.1',
+    modelVersion: '3.1.7.2',
     status: 'open',
     values: {
       sourceVoltageV: null,
@@ -401,7 +401,7 @@ export function simulateExtended(snapshot) {
   let totalI = 0;
   if (vSources.length > 0) totalI = Math.abs(x[nNodes]);
   else if (primarySource.kind === 'current_source') {
-    // v3.1.7.1: Verify a closed conducting path exists between current_source terminals before reporting current
+    // v3.1.7.2: Verify a closed conducting path exists between current_source terminals before reporting current
     const adj = new Map();
     const addEdge = (u, v) => {
       if (!adj.has(u)) adj.set(u, new Set());

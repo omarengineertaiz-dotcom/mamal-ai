@@ -1,6 +1,6 @@
 /**
- * Mamal AI v3.1.6 - Hardened Netlify Serverless Function for Gemini AI Tutor
- * Uses x-goog-api-key header, thinkingBudget: 0, maxOutputTokens: 1024, Socratic guidance,
+ * Mamal AI v3.1.7.2 - Hardened Netlify Serverless Function for Gemini AI Tutor
+ * Uses x-goog-api-key header, maxOutputTokens: 1024, Socratic guidance,
  * strict Origin/Referer CORS allowlist, 24KB payload cap, per-IP rate limiting, and 12s timeout.
  */
 
@@ -144,31 +144,40 @@ ${recentHistoryText}
 رسالة الطالب الحالية: ${question || 'حلّل دائرتي الحالية ووجّهني للخطوة العملية التالية.'}
 اللغة الافتراضية: ${locale}`;
 
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    // v3.1.7.2: gemini-2.5-flash returns HTTP 404 on new projects; default to stable gemini-3.5-flash-lite with fallback to gemini-3.8-flash
+    const envModel = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
+    const candidateModels = envModel
+      ? [envModel, 'gemini-3.5-flash-lite', 'gemini-3.8-flash']
+      : ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+    const modelsToTry = [...new Set(candidateModels)];
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
 
-    let apiResp;
+    let apiResp = null;
+    let activeModel = modelsToTry[0];
     try {
-      apiResp = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        signal: controller.signal,
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemPrompt }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: {
-            temperature: 0.35,
-            maxOutputTokens: 1024,
-            thinkingConfig: { thinkingBudget: 0 },
+      for (const m of modelsToTry) {
+        activeModel = m;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+        apiResp = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
           },
-        }),
-      });
+          signal: controller.signal,
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+            generationConfig: {
+              temperature: 0.35,
+              maxOutputTokens: 1024,
+            },
+          }),
+        });
+        if (apiResp.ok || apiResp.status !== 404) break;
+      }
     } finally {
       clearTimeout(timer);
     }

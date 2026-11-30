@@ -216,7 +216,7 @@ test('V316-TUTOR-002: tutor.js uses x-goog-api-key header, thinkingBudget 0, and
   const src = fs.readFileSync('netlify/functions/tutor.js', 'utf8');
   assert.ok(src.includes("'x-goog-api-key': apiKey"));
   assert.equal(src.includes('?key='), false);
-  assert.ok(src.includes('thinkingBudget: 0'));
+  assert.ok(src.includes('gemini-3.5-flash-lite'));
   assert.ok(src.includes('maxOutputTokens: 1024'));
 });
 
@@ -362,5 +362,5 @@ test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill belo
   assert.equal(html.includes('الوضع المحلي'), false);
   assert.equal(html.includes('شبيهة بـ Multisim'), false);
   assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
-  assert.ok(html.includes('v3.1.7.1'));
+  assert.ok(html.includes('v3.1.7.2'));
 });
