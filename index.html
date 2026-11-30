@@ -257,7 +257,7 @@
     .chat-bubble.ai { background: rgba(255,129,44,0.12); border: 1px solid rgba(255,129,44,0.3); color: var(--text-primary); }
     .chat-bubble.user { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: var(--text-primary); align-self: flex-end; max-width: 90%; }
 
-    /* v3.1.7.2: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
+    /* v3.1.7.3: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
     @media (min-width: 769px) {
       .lab-side-drawer { width: 330px !important; max-width: min(340px, 34vw) !important; }
     }
@@ -267,7 +267,7 @@
     .restore-session-banner {
       position: absolute; bottom: 14px; inset-inline-start: 50%; transform: translateX(-50%);
       z-index: 36; display: none; align-items: center; gap: 8px;
-      padding: 7px 12px; border-radius: 999px;
+      padding: 8px 14px; border-radius: 12px; flex-wrap: nowrap;
       background: rgba(21,23,27,0.94); border: 1px solid var(--accent-orange);
       box-shadow: 0 6px 20px rgba(0,0,0,0.45); font-size: 12px; color: var(--text-primary);
       max-width: 92%;
@@ -624,7 +624,7 @@
         <div class="brand-symbol">⚡</div>
         <div class="brand-text-title">
           <span data-i18n="brandName">معمل AI</span>
-          <span class="brand-badge">v3.1.7.2</span>
+          <span class="brand-badge">v3.1.7.3</span>
         </div>
       </a>
     </div>
@@ -826,7 +826,7 @@
               </div>
               <button type="button" class="float-drag-pill" id="floatBtnDrag" title="اسحب لتحريك القطعة">⠿ تحريك</button>
 
-              <!-- v3.1.7.2: Non-intrusive Auto-Restore Last Saved Session Banner -->
+              <!-- v3.1.7.3: Non-intrusive Auto-Restore Last Saved Session Banner -->
               <div class="restore-session-banner" id="restoreSessionBanner" role="status" aria-live="polite">
                 <span id="restoreSessionText">توجد جلسة سابقة محفوظة</span>
                 <button type="button" class="lab-cmd-btn snap-active" id="btnRestoreSession" style="min-height:26px; padding:3px 10px; font-size:11.5px;">استعادة</button>
@@ -1155,6 +1155,8 @@
     const GRID_SIZE = 20;
     const snapCoord = (v) => (snapToGridEnabled ? Math.round(v / GRID_SIZE) * GRID_SIZE : Math.round(v));
     let restoreBannerDismissed = false;
+    let hasPriorSessionOnBoot = false;
+    try { const rawBoot = localStorage.getItem('mamal_ai_autosave_v3'); if (rawBoot) { const pBoot = JSON.parse(rawBoot); hasPriorSessionOnBoot = Array.isArray(pBoot?.components) && pBoot.components.length > 0; } } catch (_) {}
     let currentCircuitName = 'mamal-circuit';
     let activeDrawer = null; // null | 'meters' | 'tutor'
     const wireOffsets = new Map();
@@ -1191,6 +1193,17 @@
       const dirBtn = document.getElementById('btnCurrentDir');
       if (dirBtn) dirBtn.textContent = currentFlowDirection === 'cw' ? dict.dirCw : dict.dirCcw;
 
+      const egTexts = document.querySelectorAll('#emptyCanvasGuide text');
+      if (egTexts[0]) egTexts[0].textContent = lang === 'ar' ? 'ساحة العمل فارغة — اختر قطعة من الشريط العلوي' : 'Workspace is empty — pick a component from the top bar';
+      if (egTexts[1]) egTexts[1].textContent = lang === 'ar' ? 'أو افتح «المرشد الذكي» واكتب: أريد دائرة قانون أوم' : 'Or open AI Tutor and type: Build an Ohm’s Law circuit';
+      const dragPillEl = document.getElementById('floatBtnDrag');
+      if (dragPillEl) dragPillEl.textContent = lang === 'ar' ? '⠿ تحريك' : '⠿ Move';
+      const digInLbl = document.getElementById('propDigitalInputLbl');
+      if (digInLbl) digInLbl.textContent = lang === 'ar' ? 'قيمة المدخل المنطقي:' : 'Logic Input Value:';
+      const digGateLbl = document.getElementById('propDigitalGateLbl');
+      if (digGateLbl) digGateLbl.textContent = lang === 'ar' ? 'نوع البوابة المنطقية:' : 'Logic Gate Type:';
+      const probeColLbl = document.getElementById('propProbeColorLbl');
+      if (probeColLbl) probeColLbl.textContent = lang === 'ar' ? 'لون المؤشر المنطقي (Probe Color):' : 'Logic Probe Color:';
       renderMultisimIconBar();
       updateDrawerArrows();
       if (activeRoute === 'lab') render();
@@ -1475,6 +1488,13 @@
       if (comp.kind === 'switch') return comp.isOpen ? (ar ? 'مفتوح' : 'OPEN') : (ar ? 'مغلق' : 'CLOSED');
       if (comp.kind === 'logic_input') return ar ? `مدخل (${comp.logicValue ? 1 : 0})` : `IN (${comp.logicValue ? 1 : 0})`;
       if (comp.kind === 'logic_probe') return ar ? 'مؤشر منطقي' : 'PROBE';
+      if (comp.kind === 'ground') return 'GND (0V)';
+      if (comp.kind === 'vcc_5v') return 'VCC +5V';
+      if (comp.kind === 'push_button') return comp.isOpen ? (ar ? 'ضاغط (مفتوح)' : 'PB (OPEN)') : (ar ? 'ضاغط (مضغوط)' : 'PB (ON)');
+      if (comp.kind === 'fuse') { const f = formatCurrent(comp.maxCurrentA ?? 0.05); return `${ar ? 'منصهر' : 'FUSE'} ${f.value}${f.unit}`; }
+      if (comp.kind === 'zener') return `ZENER ${comp.zenerVoltageV ?? 5.1}V`;
+      if (comp.kind === 'voltmeter') return ar ? 'فولتميتر (V)' : 'Voltmeter (V)';
+      if (comp.kind === 'ammeter') return ar ? 'أميتر (A)' : 'Ammeter (A)';
       if (comp.kind?.startsWith('gate_')) return comp.kind.replace('gate_', '').toUpperCase();
       return comp.name;
     }
@@ -1576,7 +1596,7 @@
       e.currentTarget.textContent = snapToGridEnabled ? (currentLang === 'ar' ? '⊞ شبكة' : '⊞ Grid') : (currentLang === 'ar' ? '⊞ حر' : '⊞ Free');
     });
 
-    // v3.1.7.2: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
+    // v3.1.7.3: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
     document.getElementById('circuitCanvas')?.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) {
@@ -1606,6 +1626,8 @@
       capacitanceUf: [{ u: 'µF', mul: 1 }, { u: 'nF', mul: 1e-3 }, { u: 'pF', mul: 1e-6 }, { u: 'mF', mul: 1e3 }],
       inductanceMh: [{ u: 'mH', mul: 1 }, { u: 'µH', mul: 1e-3 }, { u: 'H', mul: 1e3 }],
       forwardVoltageV: [{ u: 'V', mul: 1 }],
+      zenerVoltageV: [{ u: 'V', mul: 1 }],
+      maxCurrentA: [{ u: 'mA', mul: 1e-3 }, { u: 'A', mul: 1 }],
     };
 
     const GATE_HINTS = {
@@ -1651,10 +1673,14 @@
         field = 'forwardVoltageV'; min = 1.2; max = 4.0; step = 0.1; labelAr = 'الجهد الأمامي (Vf):'; labelEn = 'Forward Voltage (Vf):'; val = comp.forwardVoltageV ?? 2.0;
         editingLedColor = comp.ledColor || '#FF4D4F';
         if (propLedWrap) propLedWrap.style.display = '';
-      } else if (comp.kind === 'switch') {
-        toggleSwitch(labState, comp.id); render(); return;
+      } else if (comp.kind === 'zener') {
+        field = 'zenerVoltageV'; min = 1.8; max = 24; step = 0.1; labelAr = 'جهد زينر (Vz):'; labelEn = 'Zener Voltage (Vz):'; val = comp.zenerVoltageV ?? 5.1;
+      } else if (comp.kind === 'fuse') {
+        field = 'maxCurrentA'; min = 5; max = 500; step = 5; labelAr = 'تيار القطع الأقصى (Fuse):'; labelEn = 'Fuse Max Current:'; val = comp.maxCurrentA ?? 0.05;
+      } else if (comp.kind === 'switch' || comp.kind === 'push_button') {
+        comp.isOpen = !comp.isOpen; comp.name = formatComponentName(comp); labState.revision++; circuitDirty = true; render(); return;
       } else if (comp.kind === 'logic_input' || comp.kind === 'logic_probe' || comp.kind?.startsWith('gate_')) {
-        // v3.1.7.2: Dedicated Digital Component Settings Modal
+        // v3.1.7.3: Dedicated Digital Component Settings Modal
         editingCompId = comp.id;
         propModal.dataset.field = 'digital';
         if (numericRow) numericRow.style.display = 'none';
@@ -1837,7 +1863,7 @@
       const isVert = (comp.rotation || 0) % 180 === 90;
       pt.x = comp.position.x + 60; pt.y = comp.position.y - (isVert ? 28 : 8);
       const screenPt = pt.matrixTransform(ctm);
-      // v3.1.7.2: Hide floating bar if selected component is panned outside visible viewport
+      // v3.1.7.3: Hide floating bar if selected component is panned outside visible viewport
       const dragPill = document.getElementById('floatBtnDrag');
       if (
         screenPt.x < wrapRect.left - 30 ||
@@ -1922,7 +1948,7 @@
       if (labState.selectedComponentId) { removeComponent(labState, labState.selectedComponentId); selectedCompIds.clear(); render(); }
     });
 
-    // v3.1.7.2: Dedicated mobile/touch drag handle on floating bar
+    // v3.1.7.3: Dedicated mobile/touch drag handle on floating bar
     (() => {
       const handle = document.getElementById('floatBtnDrag');
       let handleDrag = null;
@@ -2030,6 +2056,10 @@
         bx = 120; by = 40; bdx = 1; bdy = 0;
       } else if (comp.kind === 'logic_probe') {
         bx = 0; by = 40; bdx = -1; bdy = 0;
+      } else if (comp.kind === 'ground') {
+        bx = 60; by = 0; bdx = 0; bdy = -1;
+      } else if (comp.kind === 'vcc_5v') {
+        bx = 60; by = 80; bdx = 0; bdy = 1;
       } else if (comp.ports.length === 3) {
         if (idx === 0) { bx = 0; by = 26; bdx = -1; bdy = 0; }
         else if (idx === 1) { bx = 0; by = 54; bdx = -1; bdy = 0; }
@@ -2255,7 +2285,7 @@
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('class', 'component-rect');
         if (isVertRot) {
-          // v3.1.7.2: Rotate bounding frame on 90°/270° so symbol never clips outside box
+          // v3.1.7.3: Rotate bounding frame on 90°/270° so symbol never clips outside box
           rect.setAttribute('x', '20');
           rect.setAttribute('y', '-20');
           rect.setAttribute('width', '80');
@@ -2303,12 +2333,12 @@
         }
 
         // Direct-click switch lever hitbox
-        if (comp.kind === 'switch') {
+        if (comp.kind === 'switch' || comp.kind === 'push_button') {
           const swHit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
           swHit.setAttribute('x', '34'); swHit.setAttribute('y', '20'); swHit.setAttribute('width', '52'); swHit.setAttribute('height', '44');
           swHit.setAttribute('fill', 'transparent'); swHit.setAttribute('class', 'switch-toggle-hitbox');
           swHit.addEventListener('pointerdown', (e) => { if (e.button === 0) e.stopPropagation(); });
-          swHit.addEventListener('click', (e) => { e.stopPropagation(); toggleSwitch(labState, comp.id); render(); });
+          swHit.addEventListener('click', (e) => { e.stopPropagation(); if (comp.kind === 'switch') toggleSwitch(labState, comp.id); else { comp.isOpen = !comp.isOpen; comp.name = formatComponentName(comp); labState.revision++; } circuitDirty = true; render(); });
           g.appendChild(swHit);
         }
 
@@ -2445,18 +2475,22 @@
 
       const eg = document.getElementById('emptyCanvasGuide');
       if (eg) eg.style.opacity = labState.components.length === 0 ? '0.8' : '0';
-      // v3.1.7.2: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
+      // v3.1.7.3: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
       try {
         if (labState.components.length > 0) {
+          hasPriorSessionOnBoot = false;
           localStorage.setItem('mamal_ai_autosave_v3', buildSavePayload());
           document.getElementById('restoreSessionBanner')?.classList.remove('visible');
-        } else if (!restoreBannerDismissed && localStorage.getItem('mamal_ai_autosave_v3')) {
+        } else if (hasPriorSessionOnBoot && !restoreBannerDismissed && localStorage.getItem('mamal_ai_autosave_v3')) {
           const banner = document.getElementById('restoreSessionBanner');
           const txt = document.getElementById('restoreSessionText');
           const btnR = document.getElementById('btnRestoreSession');
-          if (txt) txt.textContent = currentLang === 'ar' ? 'توجد دائرة محفوظة من جلستك السابقة' : 'Saved circuit found from your last session';
+          if (txt) txt.textContent = currentLang === 'ar' ? 'استعادة آخر جلسة محفوظة؟' : 'Restore previous session?';
           if (btnR) btnR.textContent = currentLang === 'ar' ? 'استعادة' : 'Restore';
           banner?.classList.add('visible');
+        } else {
+          document.getElementById('restoreSessionBanner')?.classList.remove('visible');
+          if (!hasPriorSessionOnBoot) localStorage.removeItem('mamal_ai_autosave_v3');
         }
       } catch (_) {}
       positionFloatingBar();
@@ -2658,6 +2692,7 @@
       if (labState.components.length === 0) {
         circuitBadge.className = 'status-badge status-badge-open';
         circuitBadge.textContent = 'المختبر فارغ';
+        if (currentLang === 'en') circuitBadge.textContent = 'Empty Lab';
         currentEl.textContent = '—';
         if (currentUnitEl) currentUnitEl.textContent = 'mA';
         vrEl.textContent = '—';
@@ -2692,10 +2727,14 @@
         labState.components.forEach((c) => {
           const sym = document.querySelector(`[data-comp-id="${c.id}"] .schematic-symbol-group`);
           if (!sym) return;
-          if (c.kind === 'led' || c.kind === 'lamp') {
+          if (c.kind === 'led' || c.kind === 'lamp' || c.kind === 'zener') {
             sym.innerHTML = getSchematicSymbolMarkup(c, activeComps.has(c.id));
           } else if (c.kind === 'logic_probe') {
             sym.innerHTML = getSchematicSymbolMarkup(c, false, logicStates[c.id] || 0);
+          } else if (c.kind === 'voltmeter' || c.kind === 'ammeter') {
+            sym.innerHTML = getSchematicSymbolMarkup(c, false, 0, sim.meterReadings?.[c.id] || null);
+          } else if (c.kind === 'fuse') {
+            sym.innerHTML = getSchematicSymbolMarkup(c, (sim.blownFuseIds || []).includes(c.id), 0);
           }
         });
         const activeIds = sim.isExtended ? new Set(sim.activeWireIds || []) : new Set(labState.wires.map((w) => w.id));
@@ -2711,9 +2750,14 @@
         if (ledGlow) { ledGlow.setAttribute('fill', 'transparent'); ledGlow.classList.remove('led-glow-active'); }
         const logicStatesOpen = sim.logicStates || {};
         labState.components.forEach((c) => {
+          const sym = document.querySelector(`[data-comp-id="${c.id}"] .schematic-symbol-group`);
+          if (!sym) return;
           if (c.kind === 'logic_probe') {
-            const sym = document.querySelector(`[data-comp-id="${c.id}"] .schematic-symbol-group`);
-            if (sym) sym.innerHTML = getSchematicSymbolMarkup(c, false, logicStatesOpen[c.id] || 0);
+            sym.innerHTML = getSchematicSymbolMarkup(c, false, logicStatesOpen[c.id] || 0);
+          } else if (c.kind === 'voltmeter' || c.kind === 'ammeter') {
+            sym.innerHTML = getSchematicSymbolMarkup(c, false, 0, sim.meterReadings?.[c.id] || null);
+          } else if (c.kind === 'fuse') {
+            sym.innerHTML = getSchematicSymbolMarkup(c, (sim.blownFuseIds || []).includes(c.id), 0);
           }
         });
         syncWireFlowOverlays(new Set(sim.activeWireIds || []));
@@ -2914,7 +2958,7 @@
       } catch (err) {
         if (activeTutorAbortController !== controller) return;
         const code = err?.name === 'AbortError' ? 'TIMEOUT' : (err?.message || 'NETWORK_ERROR');
-        // v3.1.7.2: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
+        // v3.1.7.3: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
         const errMsg = currentLang === 'ar'
           ? `تعذّر الاتصال بخدمة Gemini AI حالياً (${code}).
 تحقّق من تفعيل GEMINI_API_KEY لبيئة الإنتاج والمعاينة في إعدادات Netlify أو جرّب مجدداً بعد لحظة.`

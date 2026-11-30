@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.7.1 - Multisim Component Library (Fixed & Variable + Digital Logic + ANSI/IEC Symbols)
+ * Mamal AI v3.1.7.3 - Multisim Component Library (Fixed & Variable + Digital Logic + ANSI/IEC Symbols)
  */
 
 export const COMPONENT_GROUPS = [
@@ -8,6 +8,7 @@ export const COMPONENT_GROUPS = [
   { id: 'basic', icon: '♒', labelAr: 'الأساسيات (Basic)', labelEn: 'Basic' },
   { id: 'diodes', icon: '▷|', labelAr: 'الثنائيات والضوئيات (Diodes)', labelEn: 'Diodes & LEDs' },
   { id: 'indicators', icon: '🔆', labelAr: 'المؤشرات والأحمال (Indicators)', labelEn: 'Indicators' },
+  { id: 'instruments', icon: '📟', labelAr: 'أجهزة القياس (Instruments)', labelEn: 'Instruments' },
   { id: 'digital', icon: '01', labelAr: 'الرقميات والبوابات (Digital)', labelEn: 'Digital & Logic' },
 ];
 
@@ -57,6 +58,24 @@ export const COMPONENT_CATALOG = [
     descEn: 'Configurable DC current source (A / mA).',
     defaults: { currentA: 0.02, isVariable: false },
     ports: [{ suffix: 'pos', role: 'positive', label: 'I+' }, { suffix: 'neg', role: 'negative', label: 'I-' }],
+  },
+  {
+    group: 'sources', familyAr: 'المرجع الأرضي', familyEn: 'POWER_SOURCES',
+    code: 'GROUND', kind: 'ground', icon: '⏚',
+    labelAr: 'الأرضي المرجعي (GND — 0V)', labelEn: 'Ground Reference (GND — 0V)',
+    descAr: 'عقدة الجهد المرجعي الصفري (0V)؛ جميع نقاط الأرضي متصلة معاً تلقائياً.',
+    descEn: 'Zero-volt reference node (0V); all Ground symbols share a common return bus.',
+    defaults: {},
+    ports: [{ suffix: 'gnd', role: 'ground', label: 'GND' }],
+  },
+  {
+    group: 'sources', familyAr: 'مصادر منطقية', familyEn: 'DIGITAL_SOURCES',
+    code: 'VCC_5V', kind: 'vcc_5v', icon: '+5V',
+    labelAr: 'مصدر منطقي (+5V VCC)', labelEn: 'Logic Power Rail (+5V VCC)',
+    descAr: 'قطب تغذية منطقي ثابت بقيمة +5V (HIGH=1) لتغذية البوابات والمفاتيح الرقمية.',
+    descEn: 'Single-pin +5V logic HIGH (1) rail for digital gates and switches.',
+    defaults: { voltageV: 5.0 },
+    ports: [{ suffix: 'vcc', role: 'output', label: '+5V' }],
   },
 
   // BASIC
@@ -123,6 +142,24 @@ export const COMPONENT_CATALOG = [
     defaults: { isOpen: false },
     ports: [{ suffix: 'a', role: 'terminal_a', label: '1' }, { suffix: 'b', role: 'terminal_b', label: '2' }],
   },
+  {
+    group: 'basic', familyAr: 'المفاتيح', familyEn: 'SWITCH',
+    code: 'PUSH_BUTTON', kind: 'push_button', icon: '⏺️',
+    labelAr: 'مفتاح ضاغط (PUSH_BUTTON)', labelEn: 'Momentary Push Button (PB)',
+    descAr: 'مفتاح ضاغط طبيعي الفتح؛ انقر على جسمه للضغط وتوصيل الدائرة.',
+    descEn: 'Normally-open push button; click its body to press/release.',
+    defaults: { isOpen: true },
+    ports: [{ suffix: 'a', role: 'terminal_a', label: '1' }, { suffix: 'b', role: 'terminal_b', label: '2' }],
+  },
+  {
+    group: 'basic', familyAr: 'عناصر الحماية', familyEn: 'PROTECTION',
+    code: 'FUSE', kind: 'fuse', icon: '⚡',
+    labelAr: 'منصهر حماية (FUSE — 50mA)', labelEn: 'Protection Fuse (FUSE — 50mA)',
+    descAr: 'عنصر حماية ينقطع تلقائياً إذا تجاوز التيار الحد المسموح (قابل للضبط من الخصائص).',
+    descEn: 'Safety fuse that blows and opens the circuit if current exceeds its rated limit.',
+    defaults: { maxCurrentA: 0.05 },
+    ports: [{ suffix: 'a', role: 'terminal_a', label: '1' }, { suffix: 'b', role: 'terminal_b', label: '2' }],
+  },
 
   // DIODES & LEDS
   {
@@ -143,6 +180,15 @@ export const COMPONENT_CATALOG = [
     defaults: { forwardVoltageV: 0.7 },
     ports: [{ suffix: 'anode', role: 'anode', label: 'A' }, { suffix: 'cathode', role: 'cathode', label: 'K' }],
   },
+  {
+    group: 'diodes', familyAr: 'ثنائيات التنظيم', familyEn: 'ZENER_DIODE',
+    code: 'ZENER_5V1', kind: 'zener', icon: '▷⌶',
+    labelAr: 'دايود زينر (ZENER — 5.1V)', labelEn: 'Zener Diode (ZENER — 5.1V)',
+    descAr: 'يثبّت الجهد العكسي عند جهد زينر (Vz = 5.1V افتراضياً، قابل للتعديل من الخصائص).',
+    descEn: 'Clamps reverse voltage at Zener breakdown Vz (default 5.1V, editable in properties).',
+    defaults: { forwardVoltageV: 0.7, zenerVoltageV: 5.1 },
+    ports: [{ suffix: 'anode', role: 'anode', label: 'A' }, { suffix: 'cathode', role: 'cathode', label: 'K' }],
+  },
 
   // INDICATORS
   {
@@ -153,6 +199,26 @@ export const COMPONENT_CATALOG = [
     descEn: 'Resistive lamp that lights only when actual current flows through it.',
     defaults: { resistanceOhms: 100.0 },
     ports: [{ suffix: 'a', role: 'terminal_a', label: '1' }, { suffix: 'b', role: 'terminal_b', label: '2' }],
+  },
+
+  // INSTRUMENTS
+  {
+    group: 'instruments', familyAr: 'أجهزة القياس', familyEn: 'MEASUREMENT',
+    code: 'VOLTMETER', kind: 'voltmeter', icon: 'V',
+    labelAr: 'فولتميتر رقمي (VOLTMETER)', labelEn: 'Digital Voltmeter (V)',
+    descAr: 'يقيس فرق الجهد بين نقطتين على التوازي بمقاومة داخلية عالية جداً (10MΩ) ويعرض القراءة حياً.',
+    descEn: 'Measures voltage across two nodes in parallel (10MΩ impedance) with live on-canvas readout.',
+    defaults: {},
+    ports: [{ suffix: 'pos', role: 'positive', label: '+' }, { suffix: 'neg', role: 'negative', label: '-' }],
+  },
+  {
+    group: 'instruments', familyAr: 'أجهزة القياس', familyEn: 'MEASUREMENT',
+    code: 'AMMETER', kind: 'ammeter', icon: 'A',
+    labelAr: 'أميتر رقمي (AMMETER)', labelEn: 'Digital Ammeter (A)',
+    descAr: 'يقيس شدة التيار المار على التوالي بمقاومة داخلية مهملة (0.01Ω) ويعرض القراءة حياً.',
+    descEn: 'Measures series branch current (0.01Ω impedance) with live on-canvas readout.',
+    defaults: {},
+    ports: [{ suffix: 'pos', role: 'positive', label: '+' }, { suffix: 'neg', role: 'negative', label: '-' }],
   },
 
   // DIGITAL LOGIC
@@ -241,7 +307,7 @@ export const COMPONENT_CATALOG = [
 
 const VAR_ARROW = `<line x1="38" y1="58" x2="80" y2="20" stroke="#FF812C" stroke-width="2"/><polygon points="83,17 75,19 80,25" fill="#FF812C"/>`;
 
-export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0) {
+export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0, meterText = null) {
   const stroke = 'currentColor';
   const arrow = comp.isVariable ? VAR_ARROW : '';
   switch (comp.kind) {
@@ -362,6 +428,56 @@ export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0) {
         ${ex ? `<path d="M 27 20 Q 37 40 27 60" fill="none" stroke="${stroke}" stroke-width="2"/>` : ''}
         <path d="M 33 20 Q 43 40 33 60 L 52 60 Q 72 60 80 40 Q 72 20 52 20 Z" fill="none" stroke="${stroke}" stroke-width="2.2"/>
         ${inv ? `<circle cx="85" cy="40" r="4.5" fill="none" stroke="${stroke}" stroke-width="2.2"/><line x1="90" y1="40" x2="112" y2="40" stroke="${stroke}" stroke-width="2"/>` : `<line x1="80" y1="40" x2="112" y2="40" stroke="${stroke}" stroke-width="2"/>`}
+      `;
+    }
+    case 'ground':
+      return `
+        <line x1="60" y1="10" x2="60" y2="38" stroke="${stroke}" stroke-width="2.2"/>
+        <line x1="38" y1="38" x2="82" y2="38" stroke="${stroke}" stroke-width="2.6"/>
+        <line x1="45" y1="46" x2="75" y2="46" stroke="${stroke}" stroke-width="2.2"/>
+        <line x1="53" y1="54" x2="67" y2="54" stroke="${stroke}" stroke-width="2"/>
+      `;
+    case 'vcc_5v':
+      return `
+        <line x1="60" y1="68" x2="60" y2="34" stroke="#22C55E" stroke-width="2.4"/>
+        <polygon points="60,20 48,36 72,36" fill="rgba(34,197,94,0.22)" stroke="#22C55E" stroke-width="2"/>
+        <text x="60" y="54" text-anchor="middle" fill="#22C55E" font-size="11" font-weight="800" font-family="monospace">+5V</text>
+      `;
+    case 'push_button':
+      return comp.isOpen
+        ? `<line x1="12" y1="44" x2="40" y2="44" stroke="${stroke}" stroke-width="2"/><circle cx="42" cy="44" r="3.5" fill="#F59E0B"/><circle cx="78" cy="44" r="3.5" fill="${stroke}"/><line x1="38" y1="30" x2="82" y2="30" stroke="#F59E0B" stroke-width="2.8" stroke-linecap="round"/><line x1="60" y1="19" x2="60" y2="30" stroke="#F59E0B" stroke-width="2.4"/><line x1="80" y1="44" x2="108" y2="44" stroke="${stroke}" stroke-width="2"/>`
+        : `<line x1="12" y1="44" x2="40" y2="44" stroke="${stroke}" stroke-width="2"/><circle cx="42" cy="44" r="3.5" fill="#10B981"/><circle cx="78" cy="44" r="3.5" fill="#10B981"/><line x1="38" y1="42" x2="82" y2="42" stroke="#10B981" stroke-width="3" stroke-linecap="round"/><line x1="60" y1="30" x2="60" y2="42" stroke="#10B981" stroke-width="2.4"/><line x1="80" y1="44" x2="108" y2="44" stroke="${stroke}" stroke-width="2"/>`;
+    case 'fuse': {
+      const blown = Boolean(isLit); // reuse isLit flag to indicate blown fuse visual!
+      return blown
+        ? `<line x1="12" y1="40" x2="36" y2="40" stroke="#EF4444" stroke-width="2"/><rect x="36" y="28" width="48" height="24" rx="4" fill="rgba(239,68,68,0.18)" stroke="#EF4444" stroke-width="2"/><line x1="40" y1="40" x2="54" y2="34" stroke="#EF4444" stroke-width="2"/><line x1="66" y1="46" x2="80" y2="40" stroke="#EF4444" stroke-width="2"/><text x="60" y="45" text-anchor="middle" fill="#EF4444" font-size="10" font-weight="900">✕</text><line x1="84" y1="40" x2="108" y2="40" stroke="#EF4444" stroke-width="2"/>`
+        : `<line x1="12" y1="40" x2="36" y2="40" stroke="${stroke}" stroke-width="2"/><rect x="36" y="28" width="48" height="24" rx="4" fill="none" stroke="${stroke}" stroke-width="2"/><path d="M 36 40 Q 48 30 60 40 T 84 40" fill="none" stroke="#F59E0B" stroke-width="2.2"/><line x1="84" y1="40" x2="108" y2="40" stroke="${stroke}" stroke-width="2"/>`;
+    }
+    case 'zener':
+      return `
+        <line x1="12" y1="40" x2="46" y2="40" stroke="${stroke}" stroke-width="2"/>
+        <polygon points="46,28 46,52 70,40" fill="${isLit ? 'rgba(56,189,248,0.35)' : 'none'}" stroke="#38BDF8" stroke-width="2.2"/>
+        <polyline points="64,25 70,28 70,52 76,55" fill="none" stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="70" y1="40" x2="108" y2="40" stroke="${stroke}" stroke-width="2"/>
+      `;
+    case 'voltmeter': {
+      const readout = meterText || '0.00V';
+      return `
+        <line x1="10" y1="40" x2="34" y2="40" stroke="#38BDF8" stroke-width="2"/>
+        <circle cx="60" cy="40" r="24" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="2.2"/>
+        <text x="60" y="34" text-anchor="middle" fill="#38BDF8" font-size="11" font-weight="900" font-family="monospace">V</text>
+        <text x="60" y="50" text-anchor="middle" fill="${stroke}" font-size="10.5" font-weight="800" font-family="monospace">${readout}</text>
+        <line x1="86" y1="40" x2="110" y2="40" stroke="#38BDF8" stroke-width="2"/>
+      `;
+    }
+    case 'ammeter': {
+      const readout = meterText || '0.00mA';
+      return `
+        <line x1="10" y1="40" x2="34" y2="40" stroke="#22C55E" stroke-width="2"/>
+        <circle cx="60" cy="40" r="24" fill="rgba(34,197,94,0.12)" stroke="#22C55E" stroke-width="2.2"/>
+        <text x="60" y="34" text-anchor="middle" fill="#22C55E" font-size="11" font-weight="900" font-family="monospace">A</text>
+        <text x="60" y="50" text-anchor="middle" fill="${stroke}" font-size="10" font-weight="800" font-family="monospace">${readout}</text>
+        <line x1="86" y1="40" x2="110" y2="40" stroke="#22C55E" stroke-width="2"/>
       `;
     }
     default:

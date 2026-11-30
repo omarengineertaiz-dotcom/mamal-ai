@@ -362,5 +362,101 @@ test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill belo
   assert.equal(html.includes('الوضع المحلي'), false);
   assert.equal(html.includes('شبيهة بـ Multisim'), false);
   assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
-  assert.ok(html.includes('v3.1.7.2'));
+  assert.ok(html.includes('v3.1.7.3'));
+});
+
+
+test('V3173-PHYS-001: Voltmeter (10MΩ) and Ammeter (0.01Ω) display exact live readings without loading the circuit', async () => {
+  const { simulateExtended } = await import('../../src/domain/circuit/extended-solver.js');
+  const snap = {
+    components: [
+      { id: 'bat1', kind: 'dc_source', voltageV: 10, ports: [{ id: 'p_bp' }, { id: 'p_bn' }] },
+      { id: 'am1', kind: 'ammeter', ports: [{ id: 'p_ap' }, { id: 'p_an' }] },
+      { id: 'r1', kind: 'resistor', resistanceOhms: 500, ports: [{ id: 'p_r1a' }, { id: 'p_r1b' }] },
+      { id: 'r2', kind: 'resistor', resistanceOhms: 500, ports: [{ id: 'p_r2a' }, { id: 'p_r2b' }] },
+      { id: 'vm1', kind: 'voltmeter', ports: [{ id: 'p_vp' }, { id: 'p_vn' }] },
+    ],
+    wires: [
+      { id: 'w1', fromPortId: 'p_bp', toPortId: 'p_ap' },
+      { id: 'w2', fromPortId: 'p_an', toPortId: 'p_r1a' },
+      { id: 'w3', fromPortId: 'p_r1b', toPortId: 'p_r2a' },
+      { id: 'w4', fromPortId: 'p_r2b', toPortId: 'p_bn' },
+      { id: 'w5', fromPortId: 'p_r2a', toPortId: 'p_vp' },
+      { id: 'w6', fromPortId: 'p_r2b', toPortId: 'p_vn' },
+    ],
+  };
+  const res = simulateExtended(snap);
+  assert.equal(res.status, 'valid');
+  assert.equal(res.meterReadings['vm1'], '5.00V');
+  assert.equal(res.meterReadings['am1'], '10.00mA');
+});
+
+test('V3173-PHYS-002: Zener diode clamps reverse voltage at Vz (5.1V) in a 9V regulator circuit', async () => {
+  const { simulateExtended } = await import('../../src/domain/circuit/extended-solver.js');
+  const snap = {
+    components: [
+      { id: 'bat1', kind: 'dc_source', voltageV: 9, ports: [{ id: 'p_bp' }, { id: 'p_bn' }] },
+      { id: 'r1', kind: 'resistor', resistanceOhms: 390, ports: [{ id: 'p_ra' }, { id: 'p_rb' }] },
+      { id: 'z1', kind: 'zener', forwardVoltageV: 0.7, zenerVoltageV: 5.1, ports: [{ id: 'p_za', role: 'anode' }, { id: 'p_zk', role: 'cathode' }] },
+      { id: 'vm1', kind: 'voltmeter', ports: [{ id: 'p_vp' }, { id: 'p_vn' }] },
+    ],
+    wires: [
+      { id: 'w1', fromPortId: 'p_bp', toPortId: 'p_ra' },
+      { id: 'w2', fromPortId: 'p_rb', toPortId: 'p_zk' },
+      { id: 'w3', fromPortId: 'p_za', toPortId: 'p_bn' },
+      { id: 'w4', fromPortId: 'p_zk', toPortId: 'p_vp' },
+      { id: 'w5', fromPortId: 'p_za', toPortId: 'p_vn' },
+    ],
+  };
+  const res = simulateExtended(snap);
+  assert.equal(res.status, 'valid');
+  const vzMeas = parseFloat(res.meterReadings['vm1']);
+  assert.ok(vzMeas >= 5.05 && vzMeas <= 5.3, `Expected ~5.1V Zener clamp, got ${vzMeas}`);
+});
+
+test('V3173-PHYS-003: Protection Fuse blows and opens circuit when current exceeds maxCurrentA', async () => {
+  const { simulateExtended } = await import('../../src/domain/circuit/extended-solver.js');
+  const snap = {
+    components: [
+      { id: 'bat1', kind: 'dc_source', voltageV: 10, ports: [{ id: 'p_bp' }, { id: 'p_bn' }] },
+      { id: 'f1', kind: 'fuse', maxCurrentA: 0.05, ports: [{ id: 'p_fa' }, { id: 'p_fb' }] },
+      { id: 'r1', kind: 'resistor', resistanceOhms: 50, ports: [{ id: 'p_ra' }, { id: 'p_rb' }] },
+    ],
+    wires: [
+      { id: 'w1', fromPortId: 'p_bp', toPortId: 'p_fa' },
+      { id: 'w2', fromPortId: 'p_fb', toPortId: 'p_ra' },
+      { id: 'w3', fromPortId: 'p_rb', toPortId: 'p_bn' },
+    ],
+  };
+  const res = simulateExtended(snap);
+  assert.equal(res.status, 'unsafe');
+  assert.ok(res.blownFuseIds.includes('f1'));
+  assert.ok(res.diagnostics.some((d) => d.code === 'FUSE_BLOWN'));
+});
+
+test('V3173-PHYS-004: VCC_5V + Push Button drive logic gates cleanly', async () => {
+  const { evaluateDigitalNetwork } = await import('../../src/domain/circuit/extended-solver.js');
+  const components = [
+    { id: 'vcc1', kind: 'vcc_5v', voltageV: 5, ports: [{ id: 'p_vcc' }] },
+    { id: 'pb1', kind: 'push_button', isOpen: false, ports: [{ id: 'p_pba' }, { id: 'p_pbb' }] },
+    { id: 'or1', kind: 'gate_or', ports: [{ id: 'p_a' }, { id: 'p_b' }, { id: 'p_y' }] },
+    { id: 'pr1', kind: 'logic_probe', ports: [{ id: 'p_pr' }] },
+  ];
+  const wires = [
+    { id: 'w1', fromPortId: 'p_vcc', toPortId: 'p_pba' },
+    { id: 'w2', fromPortId: 'p_pbb', toPortId: 'p_a' },
+    { id: 'w3', fromPortId: 'p_y', toPortId: 'p_pr' },
+  ];
+  const res = evaluateDigitalNetwork(components, wires);
+  assert.equal(res.logicStates['or1'], 1);
+  assert.equal(res.logicStates['pr1'], 1);
+});
+
+test('V3173-UI-001: index.html translates digital labels & drag pill in EN mode and scopes auto-restore to boot only', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(html.includes('hasPriorSessionOnBoot'));
+  assert.ok(html.includes("'Logic Gate Type:'"));
+  assert.ok(html.includes("'⠿ Move'"));
+  assert.ok(html.includes("'Empty Lab'"));
 });

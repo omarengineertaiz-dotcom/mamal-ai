@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.7.2 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
+ * Mamal AI v3.1.7.3 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
  * Computes node voltages, total current, Req, exact activeCompIds, activeWireIds,
  * enforces Diode/LED forward polarity & Vf threshold, and evaluates Digital Logic networks.
  */
@@ -23,7 +23,7 @@ export function formatResistance(ohms) {
 }
 
 const DIGITAL_KINDS = new Set([
-  'logic_input', 'logic_probe',
+  'logic_input', 'vcc_5v', 'logic_probe',
   'gate_and', 'gate_or', 'gate_not', 'gate_nand', 'gate_nor', 'gate_xor', 'gate_xnor',
 ]);
 
@@ -55,9 +55,9 @@ export function evaluateDigitalNetwork(components, wires) {
   for (const w of wires) {
     union(w.fromPortId, w.toPortId);
   }
-  // v3.1.7: Bridge closed switches & inductors inside digital logic networks so switches feed gates reliably
+  // v3.1.7.3: Bridge closed switches, push buttons, inductors, fuses & ammeters inside digital logic networks
   for (const c of components) {
-    if ((c.kind === 'switch' && !c.isOpen) || c.kind === 'inductor') {
+    if (((c.kind === 'switch' || c.kind === 'push_button') && !c.isOpen) || c.kind === 'inductor' || c.kind === 'fuse' || c.kind === 'ammeter') {
       if (c.ports && c.ports.length >= 2) union(c.ports[0].id, c.ports[1].id);
     }
   }
@@ -83,13 +83,16 @@ export function evaluateDigitalNetwork(components, wires) {
       const val = c.logicValue ? 1 : 0;
       logicStates[c.id] = val;
       if (c.ports[0]) netValue.set(find(c.ports[0].id), val);
+    } else if (c.kind === 'vcc_5v') {
+      logicStates[c.id] = 1;
+      if (c.ports[0]) netValue.set(find(c.ports[0].id), 1);
     }
   }
 
   for (let pass = 0; pass < 12; pass++) {
     let changed = false;
     for (const c of digitalComps) {
-      if (c.kind === 'logic_input' || c.kind === 'logic_probe') continue;
+      if (c.kind === 'logic_input' || c.kind === 'vcc_5v' || c.kind === 'logic_probe') continue;
       const inA = c.ports[0] ? (netValue.get(find(c.ports[0].id)) ?? 0) : 0;
       const inB = c.kind === 'gate_not' ? 0 : (c.ports[1] ? (netValue.get(find(c.ports[1].id)) ?? 0) : 0);
       const outPort = c.kind === 'gate_not' ? c.ports[1] : c.ports[2];
@@ -190,7 +193,7 @@ export function simulateExtended(snapshot) {
   const digital = evaluateDigitalNetwork(components, wires);
 
   const result = {
-    modelVersion: '3.1.7.2',
+    modelVersion: '3.1.7.3',
     status: 'open',
     values: {
       sourceVoltageV: null,
@@ -204,6 +207,8 @@ export function simulateExtended(snapshot) {
     activeCompIds: [],
     activeWireIds: [...digital.highWireIds],
     logicStates: digital.logicStates,
+    meterReadings: {},
+    blownFuseIds: [],
     diagnostics: [],
     modelNotes: [],
     isExtended: true,
@@ -258,8 +263,12 @@ export function simulateExtended(snapshot) {
   for (const w of wires) {
     if (ports.has(w.fromPortId) && ports.has(w.toPortId)) union(w.fromPortId, w.toPortId);
   }
+  // v3.1.7.3: Shared ground bus across all GND symbols
+  const gndPorts = analogComps.filter((c) => c.kind === 'ground' && c.ports?.[0]).map((c) => c.ports[0].id);
+  for (let i = 1; i < gndPorts.length; i++) union(gndPorts[0], gndPorts[i]);
+
   for (const c of analogComps) {
-    if ((c.kind === 'switch' && !c.isOpen) || c.kind === 'inductor') {
+    if (((c.kind === 'switch' || c.kind === 'push_button') && !c.isOpen) || c.kind === 'inductor') {
       if (c.ports.length === 2) union(c.ports[0].id, c.ports[1].id);
     }
   }
@@ -295,10 +304,15 @@ export function simulateExtended(snapshot) {
   const size = nNodes + m;
   if (size <= 0) return result;
 
-  const diodes = analogComps.filter((c) => (c.kind === 'led' || c.kind === 'diode') && c.ports.length >= 2);
-  const diodeConducting = new Map(diodes.map((d) => [d.id, false]));
+  const diodes = analogComps.filter((c) => (c.kind === 'led' || c.kind === 'diode' || c.kind === 'zener') && c.ports.length >= 2);
+  const diodeState = new Map(diodes.map((d) => [d.id, 'off']));
+  const fuses = analogComps.filter((c) => c.kind === 'fuse' && c.ports.length >= 2);
+  const blownFuses = new Set();
   const DIODE_R_ON = 10;
   const DIODE_R_OFF = 1e9;
+  const VOLTMETER_R = 1e7;
+  const AMMETER_R = 0.01;
+  const FUSE_R_ON = 0.1;
 
   const solvePass = () => {
     const A = Array.from({ length: size }, () => Array(size).fill(0));
@@ -320,16 +334,31 @@ export function simulateExtended(snapshot) {
       const p0 = c.ports[0].id, p1 = c.ports[1].id;
       if (c.kind === 'resistor' || c.kind === 'potentiometer' || c.kind === 'lamp') {
         stampResistor(p0, p1, c.resistanceOhms ?? 100);
-      } else if (c.kind === 'led' || c.kind === 'diode') {
+      } else if (c.kind === 'voltmeter') {
+        stampResistor(p0, p1, VOLTMETER_R);
+      } else if (c.kind === 'ammeter') {
+        stampResistor(p0, p1, AMMETER_R);
+      } else if (c.kind === 'fuse') {
+        stampResistor(p0, p1, blownFuses.has(c.id) ? DIODE_R_OFF : FUSE_R_ON);
+      } else if (c.kind === 'led' || c.kind === 'diode' || c.kind === 'zener') {
         const { anodeId, cathodeId } = getDiodePorts(c);
         const vf = Number(c.forwardVoltageV) || (c.kind === 'led' ? 2.0 : 0.7);
-        if (diodeConducting.get(c.id)) {
+        const vz = Number(c.zenerVoltageV) || 5.1;
+        const st = diodeState.get(c.id);
+        if (st === 'fwd') {
           stampResistor(anodeId, cathodeId, DIODE_R_ON);
           const gOn = 1 / DIODE_R_ON;
           const iA = netIdx.get(find(anodeId)) - 1;
           const iK = netIdx.get(find(cathodeId)) - 1;
           if (iA >= 0) z[iA] += gOn * vf;
           if (iK >= 0) z[iK] -= gOn * vf;
+        } else if (st === 'rev' && c.kind === 'zener') {
+          stampResistor(anodeId, cathodeId, DIODE_R_ON);
+          const gOn = 1 / DIODE_R_ON;
+          const iA = netIdx.get(find(anodeId)) - 1;
+          const iK = netIdx.get(find(cathodeId)) - 1;
+          if (iK >= 0) z[iK] += gOn * vz;
+          if (iA >= 0) z[iA] -= gOn * vz;
         } else {
           stampResistor(anodeId, cathodeId, DIODE_R_OFF);
         }
@@ -358,32 +387,46 @@ export function simulateExtended(snapshot) {
   };
 
   let x = null;
-  const maxIterations = diodes.length > 0 ? 8 : 1;
+  const maxIterations = (diodes.length > 0 || fuses.length > 0) ? 10 : 1;
   for (let iter = 0; iter < maxIterations; iter++) {
     x = solvePass();
     if (!x) return result;
-    if (diodes.length === 0) break;
+    if (diodes.length === 0 && fuses.length === 0) break;
 
     let changed = false;
     for (const d of diodes) {
       const { anodeId, cathodeId } = getDiodePorts(d);
       const vf = Number(d.forwardVoltageV) || (d.kind === 'led' ? 2.0 : 0.7);
+      const vz = Number(d.zenerVoltageV) || 5.1;
       const idxA = netIdx.get(find(anodeId));
       const idxK = netIdx.get(find(cathodeId));
       const vA = idxA === 0 ? 0 : x[idxA - 1];
       const vK = idxK === 0 ? 0 : x[idxK - 1];
       const vAk = vA - vK;
-      const isOn = diodeConducting.get(d.id);
+      const st = diodeState.get(d.id);
 
-      if (!isOn && vAk > vf - 1e-3) {
-        diodeConducting.set(d.id, true);
-        changed = true;
-      } else if (isOn) {
+      if (st === 'off') {
+        if (vAk > vf - 1e-3) { diodeState.set(d.id, 'fwd'); changed = true; }
+        else if (d.kind === 'zener' && -vAk > vz - 1e-3) { diodeState.set(d.id, 'rev'); changed = true; }
+      } else if (st === 'fwd') {
         const iD = (vAk - vf) / DIODE_R_ON;
-        if (iD < -1e-7) {
-          diodeConducting.set(d.id, false);
-          changed = true;
-        }
+        if (iD < -1e-7) { diodeState.set(d.id, 'off'); changed = true; }
+      } else if (st === 'rev') {
+        const iRev = (-vAk - vz) / DIODE_R_ON;
+        if (iRev < -1e-7) { diodeState.set(d.id, 'off'); changed = true; }
+      }
+    }
+    for (const fz of fuses) {
+      if (blownFuses.has(fz.id)) continue;
+      const idx0 = netIdx.get(find(fz.ports[0].id));
+      const idx1 = netIdx.get(find(fz.ports[1].id));
+      const v0 = idx0 === 0 ? 0 : x[idx0 - 1];
+      const v1 = idx1 === 0 ? 0 : x[idx1 - 1];
+      const iF = Math.abs(v0 - v1) / FUSE_R_ON;
+      const maxI = Number(fz.maxCurrentA) || 0.05;
+      if (iF > maxI * 1.01) {
+        blownFuses.add(fz.id);
+        changed = true;
       }
     }
     if (!changed) break;
@@ -411,9 +454,9 @@ export function simulateExtended(snapshot) {
     };
     for (const c of analogComps) {
       if (c.id === primarySource.id || !c.ports || c.ports.length < 2) continue;
-      if (c.kind === 'resistor' || c.kind === 'potentiometer' || c.kind === 'lamp' || c.kind === 'inductor' || (c.kind === 'switch' && !c.isOpen)) {
+      if (c.kind === 'resistor' || c.kind === 'potentiometer' || c.kind === 'lamp' || c.kind === 'inductor' || c.kind === 'ammeter' || (c.kind === 'fuse' && !blownFuses.has(c.id)) || ((c.kind === 'switch' || c.kind === 'push_button') && !c.isOpen)) {
         addEdge(find(c.ports[0].id), find(c.ports[1].id));
-      } else if ((c.kind === 'led' || c.kind === 'diode') && diodeConducting.get(c.id)) {
+      } else if ((c.kind === 'led' || c.kind === 'diode' || c.kind === 'zener') && diodeState.get(c.id) !== 'off') {
         addEdge(find(c.ports[0].id), find(c.ports[1].id));
       }
     }
@@ -440,12 +483,28 @@ export function simulateExtended(snapshot) {
   let firstVoltage = null;
   let activeLedVf = null;
 
+  for (const c of analogComps) {
+    if (c.kind === 'voltmeter' && c.ports.length >= 2) {
+      const vMeas = nodeV(c.ports[0].id) - nodeV(c.ports[1].id);
+      const absV = Math.abs(vMeas) < 1e-4 ? 0 : vMeas;
+      result.meterReadings[c.id] = `${absV.toFixed(2)}V`;
+    } else if (c.kind === 'ammeter' && c.ports.length >= 2) {
+      const iMeas = Math.abs(nodeV(c.ports[0].id) - nodeV(c.ports[1].id)) / AMMETER_R;
+      const fmt = formatCurrent(iMeas < 1e-7 ? 0 : iMeas);
+      result.meterReadings[c.id] = `${fmt.value}${fmt.unit}`;
+      if (iMeas > 1e-7) activeCompIds.add(c.id);
+    }
+  }
+  result.blownFuseIds = [...blownFuses];
+
   for (const d of diodes) {
     const { anodeId, cathodeId } = getDiodePorts(d);
     const vf = Number(d.forwardVoltageV) || (d.kind === 'led' ? 2.0 : 0.7);
+    const vz = Number(d.zenerVoltageV) || 5.1;
     const vAk = nodeV(anodeId) - nodeV(cathodeId);
-    if (diodeConducting.get(d.id)) {
-      const iD = Math.max(0, (vAk - vf) / DIODE_R_ON);
+    const st = diodeState.get(d.id);
+    if (st === 'fwd' || st === 'rev') {
+      const iD = st === 'fwd' ? Math.max(0, (vAk - vf) / DIODE_R_ON) : Math.max(0, (-vAk - vz) / DIODE_R_ON);
       if (iD > 1e-7) {
         activeCompIds.add(d.id);
         if (d.kind === 'led') {
@@ -457,7 +516,7 @@ export function simulateExtended(snapshot) {
         }
         details.push({ id: d.id, name: d.name, voltageV: Math.abs(vAk), currentA: iD, resistanceOhms: DIODE_R_ON });
       }
-    } else if (vAk < -0.2) {
+    } else if (vAk < -0.2 && d.kind !== 'zener') {
       if (d.kind === 'led') reversedLeds.push(d);
       else reversedDiodes.push(d);
     }
@@ -480,7 +539,20 @@ export function simulateExtended(snapshot) {
   }
 
   if (totalI < 1e-7) {
-    const hasOpenSwitch = analogComps.some((c) => c.kind === 'switch' && c.isOpen);
+    const hasOpenSwitch = analogComps.some((c) => (c.kind === 'switch' || c.kind === 'push_button') && c.isOpen);
+    if (blownFuses.size > 0) {
+      result.status = 'unsafe';
+      result.values.sourceVoltageV = Vs;
+      result.values.circuitCurrentA = 0;
+      result.diagnostics.push({
+        code: 'FUSE_BLOWN',
+        severity: 'error',
+        affectedIds: [...blownFuses],
+        messageAr: 'انقطع منصهر الحماية (Fuse) بسبب تجاوز التيار للحد الآمن! زد المقاومة أو عدّل قيمة المنصهر.',
+        messageEn: 'Protection Fuse blown due to overcurrent! Increase circuit resistance or fuse rating.',
+      });
+      return result;
+    }
     result.status = 'open';
     result.values.sourceVoltageV = Vs;
     result.values.circuitCurrentA = 0;
@@ -535,7 +607,7 @@ export function simulateExtended(snapshot) {
         if (firstVoltage === null) firstVoltage = vDrop;
         details.push({ id: c.id, name: c.name, voltageV: vDrop, currentA: iBranch, resistanceOhms: rVal });
       }
-    } else if ((c.kind === 'switch' && !c.isOpen) || c.kind === 'inductor') {
+    } else if (((c.kind === 'switch' || c.kind === 'push_button') && !c.isOpen) || c.kind === 'inductor' || (c.kind === 'fuse' && !blownFuses.has(c.id))) {
       const n0 = find(c.ports[0].id);
       if (n0 === netPos || n0 === netNeg || Math.abs(nodeV(c.ports[0].id)) > 1e-6) activeCompIds.add(c.id);
     }
