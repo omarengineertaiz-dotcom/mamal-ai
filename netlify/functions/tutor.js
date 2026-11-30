@@ -1,6 +1,6 @@
 /**
- * Mamal AI v3.1.7.4 - Hardened Netlify Serverless Function for Gemini AI Tutor
- * Uses x-goog-api-key header, maxOutputTokens: 1024, Socratic guidance,
+ * Mamal AI v3.1.7.6 - Hardened Netlify Serverless Function for Gemini AI Tutor
+ * Uses x-goog-api-key header, maxOutputTokens: mode === 'agent' ? 1400 : 1024, Socratic guidance,
  * strict Origin/Referer CORS allowlist, 24KB payload cap, per-IP rate limiting, and 12s timeout.
  */
 
@@ -53,6 +53,34 @@ function checkRateLimit(ip) {
     ipBuckets.delete(oldestKey);
   }
   return true;
+}
+
+
+const ALLOWED_ACTION_TYPES = new Set([
+  'CLEAR_CANVAS',
+  'ADD_COMPONENT',
+  'ADD_WIRE',
+  'UPDATE_COMPONENT',
+  'REMOVE_COMPONENT',
+  'CENTER_VIEW',
+]);
+
+export function parseAgentActions(rawText) {
+  if (typeof rawText !== 'string') return { cleanMessage: '', actions: [] };
+  const match = rawText.match(/```actions\s*([\s\S]*?)```/i);
+  if (!match) return { cleanMessage: rawText.trim(), actions: [] };
+  let actions = [];
+  try {
+    const parsed = JSON.parse(match[1].trim());
+    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.actions) ? parsed.actions : []);
+    actions = list
+      .filter((a) => a && typeof a === 'object' && ALLOWED_ACTION_TYPES.has(a.type))
+      .slice(0, 30);
+  } catch (_e) {
+    actions = [];
+  }
+  const cleanMessage = rawText.replace(/```actions\s*[\s\S]*?```/gi, '').trim();
+  return { cleanMessage, actions };
 }
 
 export async function handler(event) {
@@ -112,6 +140,7 @@ export async function handler(event) {
     const snapshotRevision = Number.isFinite(Number(reqBody.snapshotRevision)) ? Number(reqBody.snapshotRevision) : 1;
     const stepId = typeof reqBody.stepId === 'string' ? reqBody.stepId.slice(0, 64) : 'guided-build';
     const locale = reqBody.locale === 'en' ? 'en' : 'ar';
+    const mode = reqBody.mode === 'agent' ? 'agent' : 'tutor';
     const question = typeof reqBody.question === 'string' ? reqBody.question.trim().slice(0, MAX_QUESTION_LEN) : '';
     const history = Array.isArray(reqBody.history)
       ? reqBody.history.slice(-6).map((m) => ({
@@ -134,6 +163,29 @@ export async function handler(event) {
 4. التزم 100% ببيانات القطع والأسلاك والقياسات المرفقة في JSON ولا تخترع قراءات غير موجودة.
 5. أجب بنفس لغة الطالب بإيجاز واضح (3 إلى 5 أسطر قصيرة بدون حشو).
 6. قاعدة صارمة: عند الإجابة بالعربية، يُمنع منعاً باتاً كتابة أي رموز برمجية أو أسماء حقول JSON مثل isOpen: true أو sw-1 أو INVALID_DATA أو bat-1؛ استخدم أسماء هندسية عربية صافية مثل «المفتاح مفتوح حالياً» و«البطارية» و«الصمام الضوئي».`;
+
+    const agentSystemPrompt = `أنت "الوكيل الهندسي في معمل AI" — مهندس إلكترونيات ذكي يستطيع بناء وتعديل وإصلاح الدوائر مباشرة على لوحة المحاكاة باستخدام أوامر مهيكلة آمنة.
+
+قواعد وضع الوكيل:
+1. اشرح للمستخدم باختصار (2 إلى 4 أسطر عربية/إنجليزية صافية بدون أي رموز برمجية) ما ستقوم ببنائه أو إصلاحه على اللوحة.
+2. إذا طلب المستخدم بناء دائرة جديدة أو إضافة قطعة أو توصيل سلك أو تعديل قيمة أو إصلاح خطأ، أضف في نهاية ردك كتلة واحدة فقط بصيغة:
+\`\`\`actions
+{"actions":[...]}
+\`\`\`
+3. الأوامر المسموحة حصراً داخل مصفوفة actions:
+   - {"type":"CLEAR_CANVAS"} لمسح اللوحة قبل بناء دائرة جديدة من الصفر.
+   - {"type":"ADD_COMPONENT","ref":"V1","code":"DC_SOURCE","x":160,"y":240,"props":{"voltageV":9}}
+     الرموز المتاحة لـ code: DC_SOURCE, AC_SOURCE, VCC_5V, GROUND, RESISTOR, POTENTIOMETER, CAPACITOR, INDUCTOR, SWITCH, PUSH_BUTTON, JUNCTION, DIODE, LED, ZENER, FUSE, LAMP, VOLTMETER, AMMETER, OHMMETER, OSCILLOSCOPE, LOGIC_INPUT, LOGIC_PROBE, GATE_AND, GATE_OR, GATE_NOT, GATE_NAND, GATE_NOR, GATE_XOR.
+     خصائص props الممكنة: voltageV, resistanceOhms, frequencyHz, phaseDeg, isOpen, meterMode ("DC" أو "AC"), ledColor, maxCurrentA, logicValue (0 أو 1).
+   - {"type":"ADD_WIRE","fromRef":"V1","fromPort":0,"toRef":"R1","toPort":0}
+     ملاحظة المنافذ: 0 هو الطرف الأول (الموجب/الأنود/CH1) و1 هو الطرف الثاني (السالب/الكاثود/GND). للبوابات المنطقية ذات مدخلين: 0 و1 للمدخلين و2 للمخرج.
+   - {"type":"UPDATE_COMPONENT","targetId":"<id من اللوحة>","props":{"resistanceOhms":330,"isOpen":false}}
+   - {"type":"REMOVE_COMPONENT","targetId":"<id من اللوحة>"}
+   - {"type":"CENTER_VIEW"} لتوسيط الدائرة بعد البناء.
+4. رتّب الإحداثيات x (بين 140 و760) وy (بين 120 و420) بمسافات واضحة (حوالي 180-220 بكسل) حتى تظهر الدائرة منظمة وجميلة، واحمِ أي LED دائماً بمقاومة مناسبة (مثل 220Ω أو 330Ω لجهد 5V-9V).
+5. في النص الظاهر للمستخدم خارج كتلة actions، يُمنع منعاً باتاً كتابة أي رموز برمجية أو JSON.`;
+
+    const activeSystemPrompt = mode === 'agent' ? agentSystemPrompt : systemPrompt;
 
     const recentHistoryText = history.length > 0
       ? `\nسجل المحادثة الأخيرة:\n${history.map((m) => `${m.role === 'user' ? 'الطالب' : 'المرشد'}: ${m.text}`).join('\n')}\n`
@@ -169,7 +221,7 @@ ${recentHistoryText}
           },
           signal: controller.signal,
           body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemPrompt }] },
+            system_instruction: { parts: [{ text: activeSystemPrompt }] },
             contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
             generationConfig: {
               temperature: 0.35,
@@ -205,6 +257,11 @@ ${recentHistoryText}
       };
     }
 
+    const parsed = mode === 'agent' ? parseAgentActions(message) : { cleanMessage: message, actions: [] };
+    const finalMessage = parsed.cleanMessage || (parsed.actions.length > 0
+      ? (locale === 'en' ? 'Done! I updated the circuit on your canvas.' : 'تم تنفيذ التعديل على لوحة المختبر بنجاح!')
+      : message);
+
     return {
       statusCode: 200,
       headers,
@@ -212,10 +269,13 @@ ${recentHistoryText}
         contractVersion: '1.0.0',
         requestId,
         snapshotRevision,
-        message,
+        mode,
+        message: finalMessage,
+        actions: parsed.actions,
         stepId,
         finishReason,
         source: 'gemini',
+        model: activeModel,
       }),
     };
   } catch (err) {

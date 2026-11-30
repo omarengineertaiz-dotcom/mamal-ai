@@ -193,7 +193,7 @@ export function simulateExtended(snapshot) {
   const digital = evaluateDigitalNetwork(components, wires);
 
   const result = {
-    modelVersion: '3.1.7.5',
+    modelVersion: '3.1.7.6',
     status: 'open',
     values: {
       sourceVoltageV: null,
@@ -209,6 +209,8 @@ export function simulateExtended(snapshot) {
     logicStates: digital.logicStates,
     meterReadings: {},
     meterDetails: {},
+    compBrightness: {},
+    overcurrentCompIds: [],
     blownFuseIds: [],
     diagnostics: [],
     modelNotes: [],
@@ -604,6 +606,7 @@ export function simulateExtended(snapshot) {
   }
   result.blownFuseIds = [...blownFuses];
 
+  const LED_MIN_VISIBLE_A = 5e-4; // 0.5 mA minimum current for visible LED illumination
   for (const d of diodes) {
     const { anodeId, cathodeId } = getDiodePorts(d);
     const vf = Number(d.forwardVoltageV) || (d.kind === 'led' ? 2.0 : 0.7);
@@ -612,15 +615,25 @@ export function simulateExtended(snapshot) {
     const st = diodeState.get(d.id);
     if (st === 'fwd' || st === 'rev') {
       const iD = st === 'fwd' ? Math.max(0, (vAk - vf) / DIODE_R_ON) : Math.max(0, (-vAk - vz) / DIODE_R_ON);
-      if (iD > 1e-7) {
-        activeCompIds.add(d.id);
-        if (d.kind === 'led') {
+      if (d.kind === 'led') {
+        const maxI = Number(d.maxCurrentA) || 0.02;
+        if (iD > maxI * 1.25) {
+          overcurrentLeds.push({ comp: d, currentA: iD, maxI });
+          result.overcurrentCompIds.push(d.id);
+          result.compBrightness[d.id] = 0;
+        } else if (iD >= LED_MIN_VISIBLE_A) {
+          activeCompIds.add(d.id);
           if (activeLedVf === null) activeLedVf = vf;
-          const maxI = Number(d.maxCurrentA) || 0.02;
-          if (iD > maxI * 1.25) {
-            overcurrentLeds.push({ comp: d, currentA: iD, maxI });
-          }
+          const b = Math.min(1, Math.max(0.18, Math.sqrt(iD / maxI)));
+          result.compBrightness[d.id] = Number(b.toFixed(3));
+        } else {
+          result.compBrightness[d.id] = 0;
         }
+        if (iD > 1e-7) {
+          details.push({ id: d.id, name: d.name, voltageV: Math.abs(vAk), currentA: iD, resistanceOhms: DIODE_R_ON });
+        }
+      } else if (iD > 1e-5) {
+        activeCompIds.add(d.id);
         details.push({ id: d.id, name: d.name, voltageV: Math.abs(vAk), currentA: iD, resistanceOhms: DIODE_R_ON });
       }
     } else if (vAk < -0.2 && d.kind !== 'zener') {
@@ -635,6 +648,7 @@ export function simulateExtended(snapshot) {
     result.status = 'unsafe';
     result.values.sourceVoltageV = Vs;
     result.values.circuitCurrentA = totalI;
+    result.values.resistorVoltageV = Math.max(0, Vs - (Number(first.comp.forwardVoltageV) || 2.0));
     result.diagnostics.push({
       code: 'OVERCURRENT',
       severity: 'error',
@@ -726,7 +740,16 @@ export function simulateExtended(snapshot) {
       const rVal = Math.max(0.01, Number(c.resistanceOhms) || 100);
       const iBranch = vDrop / rVal;
       if (iBranch > 1e-5) {
-        activeCompIds.add(c.id);
+        if (c.kind === 'lamp') {
+          if (iBranch >= 5e-4) {
+            activeCompIds.add(c.id);
+            result.compBrightness[c.id] = Number(Math.min(1, Math.max(0.18, Math.sqrt(iBranch / 0.05))).toFixed(3));
+          } else {
+            result.compBrightness[c.id] = 0;
+          }
+        } else {
+          activeCompIds.add(c.id);
+        }
         if (firstVoltage === null) firstVoltage = vDrop;
         details.push({ id: c.id, name: c.name, voltageV: vDrop, currentA: iBranch, resistanceOhms: rVal });
       }

@@ -334,7 +334,7 @@ export const COMPONENT_CATALOG = [
 
 const VAR_ARROW = `<line x1="38" y1="58" x2="80" y2="20" stroke="#FF812C" stroke-width="2"/><polygon points="83,17 75,19 80,25" fill="#FF812C"/>`;
 
-export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0, meterText = null) {
+export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0, meterText = null, visualOpts = null) {
   const stroke = 'currentColor';
   const arrow = comp.isVariable ? VAR_ARROW : '';
   switch (comp.kind) {
@@ -399,12 +399,20 @@ export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0, mete
         : `<line x1="12" y1="40" x2="40" y2="40" stroke="${stroke}" stroke-width="2"/><circle cx="42" cy="40" r="3.5" fill="#10B981"/><line x1="42" y1="40" x2="78" y2="40" stroke="#10B981" stroke-width="3" stroke-linecap="round"/><circle cx="78" cy="40" r="3.5" fill="#10B981"/><line x1="80" y1="40" x2="108" y2="40" stroke="${stroke}" stroke-width="2"/>`;
     case 'led': {
       const col = (typeof comp.ledColor === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(comp.ledColor.trim())) ? comp.ledColor.trim() : '#FF4D4F';
-      return `<line x1="12" y1="40" x2="46" y2="40" stroke="${stroke}" stroke-width="2"/><polygon points="46,28 46,52 70,40" fill="${isLit ? col : 'none'}" stroke="${col}" stroke-width="2.2"/><line x1="70" y1="28" x2="70" y2="52" stroke="${col}" stroke-width="2.5"/><line x1="70" y1="40" x2="108" y2="40" stroke="${stroke}" stroke-width="2"/><line x1="60" y1="24" x2="68" y2="16" stroke="${col}" stroke-width="1.6"/><line x1="68" y1="26" x2="76" y2="18" stroke="${col}" stroke-width="1.6"/>`;
+      const isBurned = Boolean(visualOpts?.isOvercurrent);
+      const bright = isLit ? (typeof visualOpts?.brightness === 'number' ? Math.max(0.18, Math.min(1, visualOpts.brightness)) : 1) : 0;
+      if (isBurned) {
+        return `<line x1="12" y1="40" x2="46" y2="40" stroke="#EF4444" stroke-width="2"/><circle cx="58" cy="40" r="21" fill="rgba(239,68,68,0.22)" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="3 2"/><polygon points="46,28 46,52 70,40" fill="rgba(127,29,29,0.55)" stroke="#EF4444" stroke-width="2.2"/><line x1="70" y1="28" x2="70" y2="52" stroke="#EF4444" stroke-width="2.5"/><line x1="70" y1="40" x2="108" y2="40" stroke="#EF4444" stroke-width="2"/><text x="60" y="21" text-anchor="middle" fill="#FCA5A5" font-size="11" font-weight="900">💥 OVER!</text>`;
+      }
+      const halo = bright > 0 ? `<circle cx="58" cy="40" r="${(14 + bright * 11).toFixed(1)}" fill="${col}" fill-opacity="${(bright * 0.42).toFixed(2)}"/>` : '';
+      return `${halo}<line x1="12" y1="40" x2="46" y2="40" stroke="${stroke}" stroke-width="2"/><polygon points="46,28 46,52 70,40" fill="${bright > 0 ? col : 'none'}" fill-opacity="${bright > 0 ? bright.toFixed(2) : '1'}" stroke="${col}" stroke-width="2.2"/><line x1="70" y1="28" x2="70" y2="52" stroke="${col}" stroke-width="2.5"/><line x1="70" y1="40" x2="108" y2="40" stroke="${stroke}" stroke-width="2"/><line x1="60" y1="24" x2="68" y2="16" stroke="${col}" stroke-width="1.6" opacity="${bright > 0 ? (0.4 + bright * 0.6).toFixed(2) : '0.45'}"/><line x1="68" y1="26" x2="76" y2="18" stroke="${col}" stroke-width="1.6" opacity="${bright > 0 ? (0.4 + bright * 0.6).toFixed(2) : '0.45'}"/>`;
     }
     case 'diode':
       return `<line x1="12" y1="40" x2="46" y2="40" stroke="${stroke}" stroke-width="2"/><polygon points="46,28 46,52 70,40" fill="none" stroke="${stroke}" stroke-width="2.2"/><line x1="70" y1="28" x2="70" y2="52" stroke="${stroke}" stroke-width="2.5"/><line x1="70" y1="40" x2="108" y2="40" stroke="${stroke}" stroke-width="2"/>`;
-    case 'lamp':
-      return `<line x1="12" y1="40" x2="44" y2="40" stroke="${stroke}" stroke-width="2"/><circle cx="60" cy="40" r="16" fill="${isLit ? 'rgba(255, 196, 0, 0.45)' : 'none'}" stroke="${isLit ? '#F59E0B' : stroke}" stroke-width="2.2"/><line x1="49" y1="29" x2="71" y2="51" stroke="${isLit ? '#F59E0B' : stroke}" stroke-width="2"/><line x1="71" y1="29" x2="49" y2="51" stroke="${isLit ? '#F59E0B' : stroke}" stroke-width="2"/><line x1="76" y1="40" x2="108" y2="40" stroke="${stroke}" stroke-width="2"/>`;
+    case 'lamp': {
+      const bright = isLit ? (typeof visualOpts?.brightness === 'number' ? Math.max(0.18, Math.min(1, visualOpts.brightness)) : 1) : 0;
+      return `<line x1="12" y1="40" x2="44" y2="40" stroke="${stroke}" stroke-width="2"/><circle cx="60" cy="40" r="16" fill="${bright > 0 ? `rgba(255, 196, 0, ${(0.12 + bright * 0.55).toFixed(2)})` : 'none'}" stroke="${bright > 0 ? '#F59E0B' : stroke}" stroke-width="2.2"/><line x1="49" y1="29" x2="71" y2="51" stroke="${bright > 0 ? '#F59E0B' : stroke}" stroke-width="2"/><line x1="71" y1="29" x2="49" y2="51" stroke="${bright > 0 ? '#F59E0B' : stroke}" stroke-width="2"/><line x1="76" y1="40" x2="108" y2="40" stroke="${stroke}" stroke-width="2"/>`;
+    }
 
     // DIGITAL SYMBOLS
     case 'logic_input': {

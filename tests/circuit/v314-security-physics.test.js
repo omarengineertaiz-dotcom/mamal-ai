@@ -362,7 +362,7 @@ test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill belo
   assert.equal(html.includes('الوضع المحلي'), false);
   assert.equal(html.includes('شبيهة بـ Multisim'), false);
   assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
-  assert.ok(html.includes('v3.1.7.5'));
+  assert.ok(html.includes('v3.1.7.6'));
 });
 
 
@@ -559,4 +559,62 @@ test('V3175-UI-001: Multisim instrument popups, live oscilloscope controls, and 
   assert.ok(idx.includes('id="oscCursorRange"'));
   assert.ok(idx.includes('id="floatBtnMeterView"'));
   assert.ok(idx.includes('body.lab-locked'));
+});
+
+test('V3176-PHYS-001: LED brightness scales with current (971kΩ OFF, 330Ω medium, 150Ω brighter, 1Ω overcurrent burnout)', () => {
+  const mkSnap = (rOhms) => ({
+    components: [
+      { id: 'v1', kind: 'dc_source', voltageV: 5, ports: [{ id: 'v1-p' }, { id: 'v1-n' }] },
+      { id: 'r1', kind: 'resistor', resistanceOhms: rOhms, ports: [{ id: 'r1-1' }, { id: 'r1-2' }] },
+      { id: 'led1', kind: 'led', forwardVoltageV: 2, maxCurrentA: 0.02, ports: [{ id: 'l-a', role: 'anode' }, { id: 'l-k', role: 'cathode' }] },
+    ],
+    wires: [
+      { id: 'w1', fromPortId: 'v1-p', toPortId: 'r1-1' },
+      { id: 'w2', fromPortId: 'r1-2', toPortId: 'l-a' },
+      { id: 'w3', fromPortId: 'l-k', toPortId: 'v1-n' },
+    ],
+  });
+
+  // 971 kΩ -> ~3 µA -> LED must stay OFF (brightness 0)
+  const resHighR = simulateExtended(mkSnap(971000));
+  assert.equal(resHighR.ledOn, false);
+  assert.equal(resHighR.compBrightness.led1, 0);
+
+  // 330 Ω -> ~9 mA -> LED ON with moderate brightness
+  const resMidR = simulateExtended(mkSnap(330));
+  assert.equal(resMidR.status, 'valid');
+  assert.equal(resMidR.ledOn, true);
+  assert.ok(resMidR.compBrightness.led1 > 0.4 && resMidR.compBrightness.led1 < 0.9);
+
+  // 150 Ω -> ~20 mA -> LED ON brighter than 330 Ω
+  const resOptR = simulateExtended(mkSnap(150));
+  assert.equal(resOptR.status, 'valid');
+  assert.equal(resOptR.ledOn, true);
+  assert.ok(resOptR.compBrightness.led1 > resMidR.compBrightness.led1);
+
+  // 1 Ω -> ~3000 mA -> OVERCURRENT unsafe state with overcurrentCompIds populated
+  const resLowR = simulateExtended(mkSnap(1));
+  assert.equal(resLowR.status, 'unsafe');
+  assert.ok(resLowR.overcurrentCompIds.includes('led1'));
+  assert.ok(resLowR.diagnostics.some((d) => d.code === 'OVERCURRENT'));
+});
+
+test('V3176-AGENT-001: tutor.js parseAgentActions extracts valid structured actions and strips raw JSON from reply', async () => {
+  const { parseAgentActions } = await import('../../netlify/functions/tutor.js');
+  const raw = 'تم بناء دائرة قانون أوم بنجاح!\n```actions\n{"actions":[{"type":"CLEAR_CANVAS"},{"type":"ADD_COMPONENT","ref":"V1","code":"DC_SOURCE","x":180,"y":240,"props":{"voltageV":9}},{"type":"INVALID_OP"}]}\n```';
+  const { cleanMessage, actions } = parseAgentActions(raw);
+  assert.equal(cleanMessage, 'تم بناء دائرة قانون أوم بنجاح!');
+  assert.equal(actions.length, 2);
+  assert.equal(actions[0].type, 'CLEAR_CANVAS');
+  assert.equal(actions[1].code, 'DC_SOURCE');
+});
+
+test('V3176-UI-001: Dual-mode Tutor/Agent UI, quick chips, executeAgentActions, and canvasAlertToast exist', async () => {
+  const fs = await import('node:fs');
+  const idx = fs.readFileSync('index.html', 'utf8');
+  assert.ok(idx.includes('id="btnAiModeTutor"'));
+  assert.ok(idx.includes('id="btnAiModeAgent"'));
+  assert.ok(idx.includes('id="agentQuickBar"'));
+  assert.ok(idx.includes('id="canvasAlertToast"'));
+  assert.ok(idx.includes('function executeAgentActions('));
 });

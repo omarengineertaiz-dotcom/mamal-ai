@@ -257,7 +257,7 @@
     .chat-bubble.ai { background: rgba(255,129,44,0.12); border: 1px solid rgba(255,129,44,0.3); color: var(--text-primary); }
     .chat-bubble.user { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: var(--text-primary); align-self: flex-end; max-width: 90%; }
 
-    /* v3.1.7.5: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
+    /* v3.1.7.6: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
     @media (min-width: 769px) {
       .lab-side-drawer { width: 330px !important; max-width: min(340px, 34vw) !important; }
     }
@@ -613,7 +613,7 @@
     }
     .mobile-sheet-backdrop.active { display: block; }
 
-    /* v3.1.7.5: Lock viewport scroll inside Lab view so header & collapse button NEVER shift on mobile drag */
+    /* v3.1.7.6: Lock viewport scroll inside Lab view so header & collapse button NEVER shift on mobile drag */
     html.lab-locked, body.lab-locked {
       height: 100dvh;
       max-height: 100dvh;
@@ -640,7 +640,7 @@
       }
     }
 
-    /* v3.1.7.5: Multisim-Style Digital Instrument & Oscilloscope Popups */
+    /* v3.1.7.6: Multisim-Style Digital Instrument & Oscilloscope Popups */
     .meter-lcd-screen {
       background: #07131C;
       border: 2px solid #1E3A5F;
@@ -745,6 +745,102 @@
       cursor: pointer;
     }
     .osc-step-btn:hover { border-color: var(--accent-orange); color: var(--accent-orange); }
+
+    /* v3.1.7.6: Canvas Floating Physics Alert Toast & Dual-Mode AI Agent UI */
+    .canvas-alert-toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 42;
+      max-width: min(92%, 520px);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.42);
+      pointer-events: none;
+      text-align: center;
+    }
+    .canvas-alert-toast.error {
+      display: inline-flex;
+      background: rgba(127, 29, 29, 0.92);
+      border: 1px solid rgba(248, 113, 113, 0.7);
+      color: #FECACA;
+    }
+    .canvas-alert-toast.warning {
+      display: inline-flex;
+      background: rgba(120, 53, 15, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      color: #FEF3C7;
+    }
+    .ai-mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--color-border-default);
+      margin-top: 6px;
+      margin-bottom: 6px;
+    }
+    .ai-mode-btn {
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .ai-mode-btn.active {
+      background: rgba(255,129,44,0.2);
+      border-color: rgba(255,129,44,0.55);
+      color: var(--accent-orange);
+    }
+    .ai-mode-btn.agent-active {
+      background: rgba(34,197,94,0.18);
+      border-color: rgba(34,197,94,0.55);
+      color: #4ADE80;
+    }
+    .agent-quick-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .agent-quick-bar.visible { display: flex; }
+    .agent-quick-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(34,197,94,0.38);
+      background: rgba(34,197,94,0.10);
+      color: #86EFAC;
+      cursor: pointer;
+    }
+    .agent-quick-chip:hover { background: rgba(34,197,94,0.22); }
+    .agent-action-banner {
+      margin-top: 6px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(34,197,94,0.12);
+      border: 1px solid rgba(34,197,94,0.4);
+      color: #BBF7D0;
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
   </style>
 </head>
 <body class="technical-grid-bg">
@@ -757,7 +853,7 @@
         <div class="brand-symbol">⚡</div>
         <div class="brand-text-title">
           <span data-i18n="brandName">معمل AI</span>
-          <span class="brand-badge">v3.1.7.5</span>
+          <span class="brand-badge">v3.1.7.6</span>
         </div>
       </a>
     </div>
@@ -926,6 +1022,7 @@
           <!-- Full-Width Clean Workspace -->
           <div class="lab-workspace" id="labWorkspace">
             <section class="canvas-container" aria-label="لوحة العمل المعملية">
+              <div id="canvasAlertToast" class="canvas-alert-toast" role="alert" aria-live="polite"></div>
               <svg id="circuitCanvas" viewBox="0 0 1100 660" aria-label="لوحة رسم الدائرة الكهربائية" role="region">
                 <defs>
                   <radialGradient id="ledGlow" cx="50%" cy="50%" r="50%">
@@ -960,7 +1057,7 @@
               </div>
               <button type="button" class="float-drag-pill" id="floatBtnDrag" title="اسحب لتحريك القطعة">⠿ تحريك</button>
 
-              <!-- v3.1.7.5: Non-intrusive Auto-Restore Last Saved Session Banner -->
+              <!-- v3.1.7.6: Non-intrusive Auto-Restore Last Saved Session Banner -->
               <div class="restore-session-banner" id="restoreSessionBanner" role="status" aria-live="polite">
                 <span id="restoreSessionText">توجد جلسة سابقة محفوظة</span>
                 <button type="button" class="lab-cmd-btn snap-active" id="btnRestoreSession" style="min-height:26px; padding:3px 10px; font-size:11.5px;">استعادة</button>
@@ -1022,6 +1119,16 @@
                 </div>
               </div>
 
+              <div class="ai-mode-switch" role="tablist" aria-label="وضع الذكاء الاصطناعي">
+                <button type="button" class="ai-mode-btn active" id="btnAiModeTutor" role="tab" aria-selected="true">🎓 مرشد تعليمي</button>
+                <button type="button" class="ai-mode-btn" id="btnAiModeAgent" role="tab" aria-selected="false">🤖 وكيل تنفيذي</button>
+              </div>
+              <div class="agent-quick-bar" id="agentQuickBar">
+                <button type="button" class="agent-quick-chip" data-agent-prompt="ابنِ لي دائرة قانون أوم مع بطارية 9 فولت ومقاومة 330 أوم وLED محمي وفولتميتر">⚡ قانون أوم</button>
+                <button type="button" class="agent-quick-chip" data-agent-prompt="ابنِ لي دائرة مقسم جهد بمقاومتين 1 كيلوأوم مع بطارية 10 فولت وفولتميتر على المقاومة الثانية">📊 مقسم جهد</button>
+                <button type="button" class="agent-quick-chip" data-agent-prompt="ابنِ لي دائرة تيار متردد AC بتردد 50 هرتز مع مقاومة وراسم إشارة موصول بالتوازي">〰️ AC + راسم</button>
+                <button type="button" class="agent-quick-chip" data-agent-prompt="افحص دائرتي الحالية وأصلح أي خطأ في التوصيل أو القيم مباشرة على اللوحة">🔧 أصلح دائرتي</button>
+              </div>
               <div class="tutor-chat-feed" id="tutorChatFeed">
                 <div class="chat-bubble ai" id="tutorMessageBox">مرحباً! أخبرني بالدائرة التي تريد بناءها (مثلاً: «أريد عمل دائرة قانون أوم») وسأرشدك خطوة بخطوة وأتحقق من توصيلاتك على اللوحة.</div>
               </div>
@@ -1219,7 +1326,7 @@
     </div>
   </div>
 
-  <!-- v3.1.7.5: Multisim-Style Digital Meter Popup (Voltmeter / Ammeter / Ohmmeter) -->
+  <!-- v3.1.7.6: Multisim-Style Digital Meter Popup (Voltmeter / Ammeter / Ohmmeter) -->
   <div class="modal-overlay" id="meterPopupModal" role="dialog" aria-modal="true" aria-label="شاشة جهاز القياس الرقمي">
     <div class="smoky-glass-panel modal-card" style="max-width:410px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -1239,7 +1346,7 @@
     </div>
   </div>
 
-  <!-- v3.1.7.5: Multisim-Style Live Interactive Oscilloscope Popup -->
+  <!-- v3.1.7.6: Multisim-Style Live Interactive Oscilloscope Popup -->
   <div class="modal-overlay" id="oscPopupModal" role="dialog" aria-modal="true" aria-label="راسم الإشارة التفاعلي">
     <div class="smoky-glass-panel modal-card osc-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
@@ -1848,7 +1955,7 @@
       e.currentTarget.textContent = snapToGridEnabled ? (currentLang === 'ar' ? '⊞ شبكة' : '⊞ Grid') : (currentLang === 'ar' ? '⊞ حر' : '⊞ Free');
     });
 
-    // v3.1.7.5: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
+    // v3.1.7.6: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
     document.getElementById('circuitCanvas')?.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) {
@@ -1945,7 +2052,7 @@
       } else if (comp.kind === 'switch' || comp.kind === 'push_button') {
         comp.isOpen = !comp.isOpen; comp.name = formatComponentName(comp); labState.revision++; circuitDirty = true; render(); return;
       } else if (comp.kind === 'logic_input' || comp.kind === 'logic_probe' || comp.kind?.startsWith('gate_')) {
-        // v3.1.7.5: Dedicated Digital Component Settings Modal
+        // v3.1.7.6: Dedicated Digital Component Settings Modal
         editingCompId = comp.id;
         propModal.dataset.field = 'digital';
         if (numericRow) numericRow.style.display = 'none';
@@ -2171,7 +2278,7 @@
       const isVert = (comp.rotation || 0) % 180 === 90;
       pt.x = comp.position.x + 60; pt.y = comp.position.y - (isVert ? 28 : 8);
       const screenPt = pt.matrixTransform(ctm);
-      // v3.1.7.5: Hide floating bar if selected component is panned outside visible viewport
+      // v3.1.7.6: Hide floating bar if selected component is panned outside visible viewport
       const dragPill = document.getElementById('floatBtnDrag');
       if (
         screenPt.x < wrapRect.left - 30 ||
@@ -2262,7 +2369,7 @@
       if (labState.selectedComponentId) { removeComponent(labState, labState.selectedComponentId); selectedCompIds.clear(); render(); }
     });
 
-    // v3.1.7.5: Dedicated mobile/touch drag handle on floating bar
+    // v3.1.7.6: Dedicated mobile/touch drag handle on floating bar
     (() => {
       const handle = document.getElementById('floatBtnDrag');
       let handleDrag = null;
@@ -2604,7 +2711,7 @@
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('class', 'component-rect');
         if (isVertRot) {
-          // v3.1.7.5: Rotate bounding frame on 90°/270° so symbol never clips outside box
+          // v3.1.7.6: Rotate bounding frame on 90°/270° so symbol never clips outside box
           rect.setAttribute('x', '20');
           rect.setAttribute('y', '-20');
           rect.setAttribute('width', '80');
@@ -2798,7 +2905,7 @@
 
       const eg = document.getElementById('emptyCanvasGuide');
       if (eg) eg.style.opacity = labState.components.length === 0 ? '0.8' : '0';
-      // v3.1.7.5: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
+      // v3.1.7.6: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
       try {
         if (labState.components.length > 0) {
           hasPriorSessionOnBoot = false;
@@ -3052,7 +3159,10 @@
           const sym = document.querySelector(`[data-comp-id="${c.id}"] .schematic-symbol-group`);
           if (!sym) return;
           if (c.kind === 'led' || c.kind === 'lamp' || c.kind === 'zener') {
-            sym.innerHTML = getSchematicSymbolMarkup(c, activeComps.has(c.id));
+            sym.innerHTML = getSchematicSymbolMarkup(c, activeComps.has(c.id), 0, null, {
+              brightness: sim.compBrightness?.[c.id],
+              isOvercurrent: (sim.overcurrentCompIds || []).includes(c.id),
+            });
           } else if (c.kind === 'logic_probe') {
             sym.innerHTML = getSchematicSymbolMarkup(c, false, logicStates[c.id] || 0);
           } else if (c.kind === 'voltmeter' || c.kind === 'ammeter' || c.kind === 'ohmmeter' || c.kind === 'oscilloscope') {
@@ -3088,11 +3198,32 @@
       } else if (sim.status === 'unsafe') {
         circuitBadge.className = 'status-badge status-badge-unsafe';
         circuitBadge.textContent = currentLang === 'ar' ? 'حالة غير آمنة!' : 'Unsafe State!';
-        currentEl.textContent = 'غير محسوب';
-        vrEl.textContent = 'غير محسوب';
-        ledStatus.textContent = 'معطل للحماية';
+        if (Number.isFinite(sim.values?.circuitCurrentA) && sim.values.circuitCurrentA > 0) {
+          const iFmtU = formatCurrent(sim.values.circuitCurrentA);
+          currentEl.textContent = `${iFmtU.value} ${iFmtU.unit}`;
+        } else {
+          currentEl.textContent = currentLang === 'ar' ? 'تيار زائد!' : 'Overcurrent!';
+        }
+        vrEl.textContent = Number.isFinite(sim.values?.resistorVoltageV) ? `${sim.values.resistorVoltageV.toFixed(2)} V` : '—';
+        ledStatus.textContent = (sim.overcurrentCompIds || []).length > 0
+          ? (currentLang === 'ar' ? '💥 محترق (تيار زائد!)' : '💥 Burned (Overcurrent!)')
+          : (currentLang === 'ar' ? 'معطل للحماية' : 'Protected OFF');
         ledStatus.style.color = 'var(--state-error)';
-        if (ledGlow) { ledGlow.setAttribute('fill', 'rgba(243,133,148,0.28)'); ledGlow.classList.remove('led-glow-active'); }
+        if (ledGlow) { ledGlow.setAttribute('fill', 'rgba(239,68,68,0.35)'); ledGlow.classList.remove('led-glow-active'); }
+        labState.components.forEach((c) => {
+          const sym = document.querySelector(`[data-comp-id="${c.id}"] .schematic-symbol-group`);
+          if (!sym) return;
+          if (c.kind === 'led' || c.kind === 'lamp' || c.kind === 'zener') {
+            sym.innerHTML = getSchematicSymbolMarkup(c, false, 0, null, {
+              brightness: 0,
+              isOvercurrent: (sim.overcurrentCompIds || []).includes(c.id),
+            });
+          } else if (c.kind === 'fuse') {
+            sym.innerHTML = getSchematicSymbolMarkup(c, (sim.blownFuseIds || []).includes(c.id), 0);
+          } else if (c.kind === 'voltmeter' || c.kind === 'ammeter' || c.kind === 'ohmmeter' || c.kind === 'oscilloscope') {
+            sym.innerHTML = getSchematicSymbolMarkup(c, false, 0, sim.meterReadings?.[c.id] || null);
+          }
+        });
         syncWireFlowOverlays(new Set());
       } else if (sim.status === 'unsupported') {
         circuitBadge.className = 'status-badge status-badge-unsafe';
@@ -3105,6 +3236,19 @@
       }
 
       refreshOpenInstrumentPopups();
+      const alertToast = document.getElementById('canvasAlertToast');
+      if (alertToast) {
+        const alertDiag = (sim.diagnostics || []).find((d) =>
+          d.code === 'OVERCURRENT' || d.code === 'SOURCE_SHORT' || d.code === 'FUSE_BLOWN' || d.code === 'VOLTMETER_SERIES_WARNING'
+        );
+        if (alertDiag) {
+          alertToast.className = `canvas-alert-toast ${alertDiag.severity === 'error' ? 'error' : 'warning'}`;
+          alertToast.textContent = (alertDiag.severity === 'error' ? '💥 ' : '⚠️ ') + (currentLang === 'en' ? (alertDiag.messageEn || alertDiag.messageAr) : alertDiag.messageAr);
+        } else {
+          alertToast.className = 'canvas-alert-toast';
+          alertToast.textContent = '';
+        }
+      }
       if (reqWrap && reqEl && branchBox) {
         if (sim.isExtended && sim.values.equivalentResistanceOhms) {
           reqWrap.style.display = '';
@@ -3240,10 +3384,11 @@
         experimentId: currentCircuitName,
         stepId: 'guided-build',
         locale: currentLang,
+        mode: aiAssistantMode,
         question: questionText.trim(),
         history: tutorHistory.slice(-6),
         evidence: {
-          modelVersion: '3.1.6',
+          modelVersion: '3.1.7.6',
           status: sim.status,
           diagnostics: sim.diagnostics,
           measurements: sim.values,
@@ -3271,6 +3416,10 @@
         if (controller.signal.aborted && activeTutorAbortController !== controller) return;
         if (data?.message) {
           appendChatBubble('ai', data.message);
+          if (aiAssistantMode === 'agent' && Array.isArray(data.actions) && data.actions.length > 0) {
+            const execSummary = executeAgentActions(data.actions);
+            if (execSummary.applied > 0) appendAgentUndoBanner(execSummary.applied);
+          }
           if (modeBadge) {
             modeBadge.textContent = currentLang === 'ar' ? '🟢 Gemini AI متصل' : '🟢 Gemini AI Live';
             modeBadge.style.color = '#22C55E';
@@ -3283,7 +3432,7 @@
       } catch (err) {
         if (activeTutorAbortController !== controller) return;
         const code = err?.name === 'AbortError' ? 'TIMEOUT' : (err?.message || 'NETWORK_ERROR');
-        // v3.1.7.5: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
+        // v3.1.7.6: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
         const errMsg = currentLang === 'ar'
           ? `تعذّر الاتصال بخدمة Gemini AI حالياً (${code}).
 تحقّق من تفعيل GEMINI_API_KEY لبيئة الإنتاج والمعاينة في إعدادات Netlify أو جرّب مجدداً بعد لحظة.`
@@ -3411,7 +3560,7 @@ Verify GEMINI_API_KEY is enabled for Production & Deploy Previews in Netlify, th
     switchView(initialRoute, null);
 
     /* ==============================================================
-       v3.1.7.5: MULTISIM-STYLE INSTRUMENT & OSCILLOSCOPE POPUPS
+       v3.1.7.6: MULTISIM-STYLE INSTRUMENT & OSCILLOSCOPE POPUPS
        ============================================================== */
     let lastSimResult = null;
     let activeMeterPopupId = null;
@@ -3724,6 +3873,187 @@ Verify GEMINI_API_KEY is enabled for Production & Deploy Previews in Netlify, th
     oscCanvasEl?.addEventListener('pointerdown', (ev) => { oscScrubbing = true; scrubOscCursor(ev); });
     window.addEventListener('pointermove', (ev) => { if (oscScrubbing) scrubOscCursor(ev); });
     window.addEventListener('pointerup', () => { oscScrubbing = false; });
+
+    /* ==============================================================
+       v3.1.7.6: DUAL-MODE AI LAB AGENT (TUTOR + EXECUTOR WITH UNDO)
+       ============================================================== */
+    let aiAssistantMode = 'tutor';
+
+    function setAiAssistantMode(mode) {
+      aiAssistantMode = mode === 'agent' ? 'agent' : 'tutor';
+      const btnT = document.getElementById('btnAiModeTutor');
+      const btnA = document.getElementById('btnAiModeAgent');
+      const qBar = document.getElementById('agentQuickBar');
+      const inp = document.getElementById('tutorInput');
+      if (btnT) {
+        btnT.classList.toggle('active', aiAssistantMode === 'tutor');
+        btnT.setAttribute('aria-selected', String(aiAssistantMode === 'tutor'));
+      }
+      if (btnA) {
+        btnA.classList.toggle('agent-active', aiAssistantMode === 'agent');
+        btnA.setAttribute('aria-selected', String(aiAssistantMode === 'agent'));
+      }
+      if (qBar) qBar.classList.toggle('visible', aiAssistantMode === 'agent');
+      if (inp) {
+        inp.placeholder = aiAssistantMode === 'agent'
+          ? (currentLang === 'en' ? 'Ask Agent to build/edit/fix a circuit...' : 'اطلب من الوكيل بناء أو تعديل أو إصلاح دائرة...')
+          : (currentLang === 'en' ? 'Ask Tutor to explain or guide you...' : 'اطلب بناء دائرة (مثلاً: أريد دائرة قانون أوم) أو اكتب «تم»...');
+      }
+    }
+
+    document.getElementById('btnAiModeTutor')?.addEventListener('click', () => setAiAssistantMode('tutor'));
+    document.getElementById('btnAiModeAgent')?.addEventListener('click', () => setAiAssistantMode('agent'));
+    document.querySelectorAll('.agent-quick-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const promptText = btn.getAttribute('data-agent-prompt');
+        if (!promptText) return;
+        setAiAssistantMode('agent');
+        const inp = document.getElementById('tutorInput');
+        if (inp) inp.value = promptText;
+        document.getElementById('tutorForm')?.dispatchEvent(new Event('submit', { cancelable: true }));
+      });
+    });
+
+    function appendAgentUndoBanner(count) {
+      const feed = document.getElementById('tutorChatFeed');
+      if (!feed) return;
+      const box = document.createElement('div');
+      box.className = 'agent-action-banner';
+      const txt = document.createElement('span');
+      txt.textContent = currentLang === 'en'
+        ? `🤖 Agent applied ${count} action(s) on canvas`
+        : `🤖 نفّذ الوكيل ${count} تعديل(ات) على اللوحة`;
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'lab-cmd-btn';
+      undoBtn.style.padding = '3px 8px';
+      undoBtn.style.fontSize = '11px';
+      undoBtn.textContent = currentLang === 'en' ? '↩️ Undo' : '↩️ تراجع';
+      undoBtn.addEventListener('click', () => {
+        if (undo(labState)) { render(); }
+        undoBtn.disabled = true;
+        undoBtn.textContent = currentLang === 'en' ? 'Undone' : 'تم التراجع';
+      });
+      box.appendChild(txt);
+      box.appendChild(undoBtn);
+      feed.appendChild(box);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function executeAgentActions(actions) {
+      if (!Array.isArray(actions) || actions.length === 0) return { applied: 0 };
+      // Push one unified snapshot to Undo history so 1-tap Undo reverts the entire Agent turn!
+      labState.history.push({
+        components: JSON.parse(JSON.stringify(labState.components)),
+        wires: JSON.parse(JSON.stringify(labState.wires)),
+      });
+      if (labState.history.length > 50) labState.history.shift();
+      labState.future = [];
+
+      const refMap = new Map();
+      labState.components.forEach((c) => {
+        refMap.set(c.id, c);
+        if (c.refDesignator) refMap.set(c.refDesignator, c);
+      });
+
+      let applied = 0;
+      let shouldCenter = false;
+
+      for (const act of actions) {
+        if (!act || typeof act !== 'object') continue;
+        if (act.type === 'CLEAR_CANVAS') {
+          labState.components = [];
+          labState.wires = [];
+          labState.selectedComponentId = null;
+          labState.selectedPortId = null;
+          refMap.clear();
+          applied++;
+        } else if (act.type === 'ADD_COMPONENT') {
+          const code = String(act.code || '').toUpperCase().trim();
+          const item = COMPONENT_CATALOG.find((it) => it.code === code || it.kind.toUpperCase() === code);
+          if (!item) continue;
+          const sameKindCount = labState.components.filter((c) => c.kind === item.kind).length;
+          const compId = `${item.kind}-ag-${Date.now().toString(36).slice(-4)}-${applied + 1}`;
+          const ports = item.ports.map((p) => ({
+            id: `p_${compId}_${p.suffix}`,
+            componentId: compId,
+            role: p.role,
+            label: p.label,
+          }));
+          const idx = labState.components.length;
+          const x = Number.isFinite(Number(act.x)) ? snapCoord(Number(act.x)) : snapCoord(160 + (idx % 3) * 210);
+          const y = Number.isFinite(Number(act.y)) ? snapCoord(Number(act.y)) : snapCoord(150 + Math.floor(idx / 3) * 150);
+          const refDesignator = (typeof act.ref === 'string' && act.ref.trim()) ? act.ref.trim().slice(0, 12) : `${getCompRefPrefix(item.kind)}${sameKindCount + 1}`;
+          const props = (act.props && typeof act.props === 'object') ? act.props : {};
+          const newComp = {
+            id: compId,
+            refDesignator,
+            kind: item.kind,
+            name: item.code,
+            position: { x, y },
+            rotation: Number.isFinite(Number(act.rotation)) ? Number(act.rotation) : 0,
+            ...JSON.parse(JSON.stringify(item.defaults)),
+            ports,
+          };
+          const safeKeys = ['voltageV', 'resistanceOhms', 'frequencyHz', 'phaseDeg', 'isOpen', 'meterMode', 'ledColor', 'maxCurrentA', 'logicValue', 'forwardVoltageV', 'zenerVoltageV', 'capacitanceUf', 'inductanceMh', 'currentA'];
+          for (const k of safeKeys) {
+            if (props[k] !== undefined) newComp[k] = props[k];
+          }
+          newComp.name = formatComponentName(newComp);
+          labState.components.push(newComp);
+          refMap.set(compId, newComp);
+          refMap.set(refDesignator, newComp);
+          applied++;
+        } else if (act.type === 'ADD_WIRE') {
+          const cFrom = refMap.get(act.fromRef) || refMap.get(act.fromId);
+          const cTo = refMap.get(act.toRef) || refMap.get(act.toId);
+          if (!cFrom || !cTo) continue;
+          const pFrom = cFrom.ports?.[Number(act.fromPort) || 0];
+          const pTo = cTo.ports?.[Number(act.toPort) || 0];
+          if (!pFrom || !pTo || pFrom.id === pTo.id) continue;
+          const dup = labState.wires.some((w) =>
+            (w.fromPortId === pFrom.id && w.toPortId === pTo.id) ||
+            (w.fromPortId === pTo.id && w.toPortId === pFrom.id)
+          );
+          if (!dup) {
+            labState.wires.push({
+              id: `wire-ag-${Date.now().toString(36).slice(-4)}-${applied + 1}`,
+              fromPortId: pFrom.id,
+              toPortId: pTo.id,
+            });
+            applied++;
+          }
+        } else if (act.type === 'UPDATE_COMPONENT') {
+          const target = refMap.get(act.targetId) || refMap.get(act.ref);
+          if (!target || !act.props || typeof act.props !== 'object') continue;
+          const safeKeys = ['voltageV', 'resistanceOhms', 'frequencyHz', 'phaseDeg', 'isOpen', 'meterMode', 'ledColor', 'maxCurrentA', 'logicValue', 'forwardVoltageV', 'zenerVoltageV', 'capacitanceUf', 'inductanceMh', 'currentA'];
+          let changed = false;
+          for (const k of safeKeys) {
+            if (act.props[k] !== undefined) { target[k] = act.props[k]; changed = true; }
+          }
+          if (changed) { target.name = formatComponentName(target); applied++; }
+        } else if (act.type === 'REMOVE_COMPONENT') {
+          const target = refMap.get(act.targetId) || refMap.get(act.ref);
+          if (!target) continue;
+          const portIds = new Set((target.ports || []).map((p) => p.id));
+          labState.components = labState.components.filter((c) => c.id !== target.id);
+          labState.wires = labState.wires.filter((w) => !portIds.has(w.fromPortId) && !portIds.has(w.toPortId));
+          applied++;
+        } else if (act.type === 'CENTER_VIEW') {
+          shouldCenter = true;
+        }
+      }
+
+      if (applied > 0) {
+        labState.revision++;
+        circuitDirty = true;
+        render();
+        if (shouldCenter || actions.some((a) => a.type === 'ADD_COMPONENT')) {
+          centerAndFitCircuit();
+        }
+      }
+      return { applied };
+    }
   </script>
 </body>
 </html>
