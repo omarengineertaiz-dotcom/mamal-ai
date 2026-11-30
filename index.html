@@ -257,7 +257,7 @@
     .chat-bubble.ai { background: rgba(255,129,44,0.12); border: 1px solid rgba(255,129,44,0.3); color: var(--text-primary); }
     .chat-bubble.user { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: var(--text-primary); align-self: flex-end; max-width: 90%; }
 
-    /* v3.1.7.4: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
+    /* v3.1.7.5: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
     @media (min-width: 769px) {
       .lab-side-drawer { width: 330px !important; max-width: min(340px, 34vw) !important; }
     }
@@ -612,6 +612,139 @@
       z-index: 150;
     }
     .mobile-sheet-backdrop.active { display: block; }
+
+    /* v3.1.7.5: Lock viewport scroll inside Lab view so header & collapse button NEVER shift on mobile drag */
+    html.lab-locked, body.lab-locked {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+    }
+    body.lab-locked header.app-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      z-index: 85;
+    }
+    body.lab-locked .app-shell {
+      margin-top: 58px;
+      height: calc(100dvh - 58px);
+      overflow: hidden;
+    }
+    @media (max-width: 768px) {
+      body.lab-locked .app-shell {
+        margin-top: 52px;
+        height: calc(100dvh - 52px);
+      }
+    }
+
+    /* v3.1.7.5: Multisim-Style Digital Instrument & Oscilloscope Popups */
+    .meter-lcd-screen {
+      background: #07131C;
+      border: 2px solid #1E3A5F;
+      border-radius: 12px;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: inset 0 0 18px rgba(56,189,248,0.16);
+      font-family: var(--font-family-mono);
+    }
+    .meter-lcd-value {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #38BDF8;
+      direction: ltr;
+      line-height: 1.15;
+    }
+    .meter-lcd-sub {
+      font-size: 12px;
+      color: #94A3B8;
+      margin-top: 6px;
+    }
+    .osc-modal-card {
+      width: min(600px, 95vw) !important;
+      max-width: 95vw !important;
+      max-height: 92dvh;
+      overflow-y: auto;
+      padding: 16px !important;
+    }
+    .osc-canvas-wrap {
+      position: relative;
+      background: #04100B;
+      border: 2px solid #14532D;
+      border-radius: 10px;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #oscCanvas {
+      display: block;
+      width: 100%;
+      height: 230px;
+      cursor: crosshair;
+    }
+    .osc-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .osc-metric-chip {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--color-border-default);
+      border-radius: 8px;
+      padding: 6px 8px;
+      text-align: center;
+      font-family: var(--font-family-mono);
+    }
+    .osc-metric-chip span { display: block; font-size: 10px; color: var(--text-muted); }
+    .osc-metric-chip strong { font-size: 12.5px; color: #22C55E; direction: ltr; }
+    .osc-controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 520px) {
+      .osc-controls-row { grid-template-columns: 1fr; }
+      #oscCanvas { height: 195px; }
+    }
+    .osc-ctrl-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--color-border-default);
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .osc-ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .osc-step-group {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .osc-step-btn {
+      width: 34px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--color-border-default);
+      background: rgba(255,255,255,0.06);
+      color: var(--text-primary);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .osc-step-btn:hover { border-color: var(--accent-orange); color: var(--accent-orange); }
   </style>
 </head>
 <body class="technical-grid-bg">
@@ -624,7 +757,7 @@
         <div class="brand-symbol">⚡</div>
         <div class="brand-text-title">
           <span data-i18n="brandName">معمل AI</span>
-          <span class="brand-badge">v3.1.7.4</span>
+          <span class="brand-badge">v3.1.7.5</span>
         </div>
       </a>
     </div>
@@ -819,6 +952,7 @@
                   <input type="range" id="floatLiveSlider" min="1" max="100" step="1" style="width:92px; accent-color:var(--accent-orange);" />
                   <span id="floatLiveVal" style="font-size:11px; font-family:var(--font-family-mono); color:var(--accent-orange); min-width:44px; direction:ltr;"></span>
                 </div>
+                <button type="button" class="lab-cmd-btn" id="floatBtnMeterView" style="display:none; background:rgba(56,189,248,0.18); border-color:rgba(56,189,248,0.55); color:#38BDF8; font-weight:800;" title="فتح شاشة القياس">📟 شاشة</button>
                 <button type="button" class="lab-cmd-btn" id="floatBtnEdit" title="تعديل القيمة والإعدادات">⚙️</button>
                 <button type="button" class="lab-cmd-btn" id="floatBtnRotate" title="تدوير 90°">↻</button>
                 <button type="button" class="lab-cmd-btn" id="floatBtnFlip" title="عكس القطبية 180°">⇄</button>
@@ -826,7 +960,7 @@
               </div>
               <button type="button" class="float-drag-pill" id="floatBtnDrag" title="اسحب لتحريك القطعة">⠿ تحريك</button>
 
-              <!-- v3.1.7.4: Non-intrusive Auto-Restore Last Saved Session Banner -->
+              <!-- v3.1.7.5: Non-intrusive Auto-Restore Last Saved Session Banner -->
               <div class="restore-session-banner" id="restoreSessionBanner" role="status" aria-live="polite">
                 <span id="restoreSessionText">توجد جلسة سابقة محفوظة</span>
                 <button type="button" class="lab-cmd-btn snap-active" id="btnRestoreSession" style="min-height:26px; padding:3px 10px; font-size:11.5px;">استعادة</button>
@@ -1085,6 +1219,91 @@
     </div>
   </div>
 
+  <!-- v3.1.7.5: Multisim-Style Digital Meter Popup (Voltmeter / Ammeter / Ohmmeter) -->
+  <div class="modal-overlay" id="meterPopupModal" role="dialog" aria-modal="true" aria-label="شاشة جهاز القياس الرقمي">
+    <div class="smoky-glass-panel modal-card" style="max-width:410px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="meterPopupTitle" style="font-size:15.5px; color:#38BDF8; margin:0;">📟 جهاز القياس الرقمي</h3>
+        <button type="button" id="btnCloseMeterPopup" class="header-mini-btn">✕</button>
+      </div>
+      <div class="meter-lcd-screen">
+        <div id="meterPopupValue" class="meter-lcd-value">0.00 V</div>
+        <div id="meterPopupSub" class="meter-lcd-sub">DC Mode • Live</div>
+      </div>
+      <div id="meterPopupWarning" style="display:none; margin-top:10px; padding:9px 11px; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.5); color:#FCD34D; font-size:12px; line-height:1.55;"></div>
+      <div id="meterPopupModeRow" style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" id="btnMeterModeDC" class="lab-cmd-btn" style="flex:1; font-weight:700;">DC مستمر</button>
+        <button type="button" id="btnMeterModeAC" class="lab-cmd-btn" style="flex:1; font-weight:700;">AC متردد (RMS)</button>
+      </div>
+      <div id="meterPopupHint" style="margin-top:10px; font-size:11.5px; color:var(--text-secondary); line-height:1.55; padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--color-border-default);"></div>
+    </div>
+  </div>
+
+  <!-- v3.1.7.5: Multisim-Style Live Interactive Oscilloscope Popup -->
+  <div class="modal-overlay" id="oscPopupModal" role="dialog" aria-modal="true" aria-label="راسم الإشارة التفاعلي">
+    <div class="smoky-glass-panel modal-card osc-modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h3 id="oscPopupTitle" style="font-size:15.5px; color:#22C55E; margin:0;">〰️ راسم الإشارة (Oscilloscope)</h3>
+          <span id="oscStatePill" style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(34,197,94,0.18); color:#4ADE80; font-weight:700;">● LIVE</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button type="button" id="btnOscFreeze" class="lab-cmd-btn" style="font-size:12px; padding:5px 10px; font-weight:700;">⏸️ تثبيت</button>
+          <button type="button" id="btnCloseOscPopup" class="header-mini-btn">✕</button>
+        </div>
+      </div>
+
+      <div id="oscPopupWarning" style="display:none; margin-bottom:8px; padding:8px 10px; border-radius:8px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.5); color:#FCD34D; font-size:11.5px; line-height:1.5;"></div>
+
+      <div class="osc-canvas-wrap">
+        <canvas id="oscCanvas" width="540" height="230"></canvas>
+      </div>
+
+      <!-- Interactive Measurement Cursor Slider (X/Y Instant Reading) -->
+      <div style="margin-top:10px; padding:8px 10px; border-radius:9px; background:rgba(56,189,248,0.07); border:1px solid rgba(56,189,248,0.28);">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; margin-bottom:4px;">
+          <span style="font-weight:700; color:#38BDF8;" id="oscCursorTitle">🎯 مؤشر القياس (Cursor X / Y) — اسحب على الشاشة أو الشريط</span>
+          <span id="oscCursorReadout" style="font-family:var(--font-family-mono); font-weight:800; color:#FACC15; direction:ltr;">t = 0.00 ms | V(t) = 0.00 V</span>
+        </div>
+        <input type="range" id="oscCursorRange" min="0" max="1000" step="1" value="250" style="width:100%; accent-color:#FACC15;" />
+      </div>
+
+      <!-- X-Axis (Timebase) & Y-Axis (Volts/Div) Zoom & Bounds Controls -->
+      <div class="osc-controls-row">
+        <div class="osc-ctrl-box">
+          <div class="osc-ctrl-head">
+            <span id="oscXCtrlTitle">المحور الأفقي X (Timebase)</span>
+            <span id="oscXBoundsLabel" style="font-family:var(--font-family-mono); color:#38BDF8; direction:ltr;">0 → 50 ms</span>
+          </div>
+          <div class="osc-step-group">
+            <button type="button" id="btnOscTimeMinus" class="osc-step-btn" title="تكبير زمني">−</button>
+            <strong id="oscTimebaseLabel" style="font-family:var(--font-family-mono); font-size:13px; direction:ltr;">5 ms/div</strong>
+            <button type="button" id="btnOscTimePlus" class="osc-step-btn" title="تصغير زمني">+</button>
+          </div>
+        </div>
+        <div class="osc-ctrl-box">
+          <div class="osc-ctrl-head">
+            <span id="oscYCtrlTitle">المحور العمودي Y (Volts/Div)</span>
+            <span id="oscYBoundsLabel" style="font-family:var(--font-family-mono); color:#4ADE80; direction:ltr;">±20 V</span>
+          </div>
+          <div class="osc-step-group">
+            <button type="button" id="btnOscVoltMinus" class="osc-step-btn" title="تكبير الجهد">−</button>
+            <strong id="oscVoltsDivLabel" style="font-family:var(--font-family-mono); font-size:13px; direction:ltr;">5 V/div</strong>
+            <button type="button" id="btnOscVoltPlus" class="osc-step-btn" title="تصغير الجهد">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="osc-metrics-grid">
+        <div class="osc-metric-chip"><span>Vrms</span><strong id="oscMetricVrms">0.00 V</strong></div>
+        <div class="osc-metric-chip"><span>Vpeak</span><strong id="oscMetricVpeak">0.00 V</strong></div>
+        <div class="osc-metric-chip"><span>Vpp</span><strong id="oscMetricVpp">0.00 V</strong></div>
+        <div class="osc-metric-chip"><span>Freq</span><strong id="oscMetricFreq">0 Hz</strong></div>
+        <div class="osc-metric-chip"><span>Phase</span><strong id="oscMetricPhase">0°</strong></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Right-Click Context Menu -->
   <div class="context-menu" id="labContextMenu" role="menu"></div>
 
@@ -1256,7 +1475,10 @@
         if (navEl) navEl.classList.toggle('active', route === targetRoute);
       });
       activeRoute = targetRoute;
-      if (targetRoute === 'lab') render();
+      const isLab = targetRoute === 'lab';
+      document.documentElement.classList.toggle('lab-locked', isLab);
+      document.body.classList.toggle('lab-locked', isLab);
+      if (isLab) { window.scrollTo(0, 0); render(); }
       const contentEl = document.getElementById('mainContent');
       if (contentEl) contentEl.scrollTop = 0;
       closeMobileDrawer();
@@ -1626,7 +1848,7 @@
       e.currentTarget.textContent = snapToGridEnabled ? (currentLang === 'ar' ? '⊞ شبكة' : '⊞ Grid') : (currentLang === 'ar' ? '⊞ حر' : '⊞ Free');
     });
 
-    // v3.1.7.4: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
+    // v3.1.7.5: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
     document.getElementById('circuitCanvas')?.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) {
@@ -1723,7 +1945,7 @@
       } else if (comp.kind === 'switch' || comp.kind === 'push_button') {
         comp.isOpen = !comp.isOpen; comp.name = formatComponentName(comp); labState.revision++; circuitDirty = true; render(); return;
       } else if (comp.kind === 'logic_input' || comp.kind === 'logic_probe' || comp.kind?.startsWith('gate_')) {
-        // v3.1.7.4: Dedicated Digital Component Settings Modal
+        // v3.1.7.5: Dedicated Digital Component Settings Modal
         editingCompId = comp.id;
         propModal.dataset.field = 'digital';
         if (numericRow) numericRow.style.display = 'none';
@@ -1949,7 +2171,7 @@
       const isVert = (comp.rotation || 0) % 180 === 90;
       pt.x = comp.position.x + 60; pt.y = comp.position.y - (isVert ? 28 : 8);
       const screenPt = pt.matrixTransform(ctm);
-      // v3.1.7.4: Hide floating bar if selected component is panned outside visible viewport
+      // v3.1.7.5: Hide floating bar if selected component is panned outside visible viewport
       const dragPill = document.getElementById('floatBtnDrag');
       if (
         screenPt.x < wrapRect.left - 30 ||
@@ -1981,6 +2203,12 @@
         } else {
           slWrap.style.display = 'none';
         }
+      }
+      const meterViewBtn = document.getElementById('floatBtnMeterView');
+      if (meterViewBtn) {
+        const isInst = comp.kind === 'voltmeter' || comp.kind === 'ammeter' || comp.kind === 'ohmmeter' || comp.kind === 'oscilloscope';
+        meterViewBtn.style.display = isInst ? 'inline-flex' : 'none';
+        meterViewBtn.textContent = currentLang === 'en' ? (comp.kind === 'oscilloscope' ? '〰️ Scope' : '📟 Read') : (comp.kind === 'oscilloscope' ? '〰️ الشاشة' : '📟 شاشة');
       }
       bar.classList.add('visible');
       const bw = bar.offsetWidth || 156;
@@ -2034,7 +2262,7 @@
       if (labState.selectedComponentId) { removeComponent(labState, labState.selectedComponentId); selectedCompIds.clear(); render(); }
     });
 
-    // v3.1.7.4: Dedicated mobile/touch drag handle on floating bar
+    // v3.1.7.5: Dedicated mobile/touch drag handle on floating bar
     (() => {
       const handle = document.getElementById('floatBtnDrag');
       let handleDrag = null;
@@ -2376,7 +2604,7 @@
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('class', 'component-rect');
         if (isVertRot) {
-          // v3.1.7.4: Rotate bounding frame on 90°/270° so symbol never clips outside box
+          // v3.1.7.5: Rotate bounding frame on 90°/270° so symbol never clips outside box
           rect.setAttribute('x', '20');
           rect.setAttribute('y', '-20');
           rect.setAttribute('width', '80');
@@ -2460,7 +2688,11 @@
         g.addEventListener('dblclick', (e) => {
           if (e.target.classList.contains('port-circle')) return;
           e.stopPropagation();
-          openComponentProperties(comp);
+          if (comp.kind === 'voltmeter' || comp.kind === 'ammeter' || comp.kind === 'ohmmeter' || comp.kind === 'oscilloscope') {
+            openInstrumentPopup(comp.id);
+          } else {
+            openComponentProperties(comp);
+          }
         });
 
         // Right-click -> Context Menu
@@ -2566,7 +2798,7 @@
 
       const eg = document.getElementById('emptyCanvasGuide');
       if (eg) eg.style.opacity = labState.components.length === 0 ? '0.8' : '0';
-      // v3.1.7.4: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
+      // v3.1.7.5: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
       try {
         if (labState.components.length > 0) {
           hasPriorSessionOnBoot = false;
@@ -2795,6 +3027,7 @@
 
       const useCore = false; void isCoreLedCircuit; void simulate;
       const sim = simulateExtended(snapshot) || simulate(snapshot);
+      lastSimResult = sim;
 
       if (sim.status === 'valid') {
         circuitBadge.className = 'status-badge status-badge-valid';
@@ -2871,6 +3104,7 @@
         syncWireFlowOverlays(new Set());
       }
 
+      refreshOpenInstrumentPopups();
       if (reqWrap && reqEl && branchBox) {
         if (sim.isExtended && sim.values.equivalentResistanceOhms) {
           reqWrap.style.display = '';
@@ -3049,7 +3283,7 @@
       } catch (err) {
         if (activeTutorAbortController !== controller) return;
         const code = err?.name === 'AbortError' ? 'TIMEOUT' : (err?.message || 'NETWORK_ERROR');
-        // v3.1.7.4: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
+        // v3.1.7.5: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
         const errMsg = currentLang === 'ar'
           ? `تعذّر الاتصال بخدمة Gemini AI حالياً (${code}).
 تحقّق من تفعيل GEMINI_API_KEY لبيئة الإنتاج والمعاينة في إعدادات Netlify أو جرّب مجدداً بعد لحظة.`
@@ -3175,6 +3409,321 @@ Verify GEMINI_API_KEY is enabled for Production & Deploy Previews in Netlify, th
     updateDrawerArrows();
     const initialRoute = resolveRoute(window.location.hash);
     switchView(initialRoute, null);
+
+    /* ==============================================================
+       v3.1.7.5: MULTISIM-STYLE INSTRUMENT & OSCILLOSCOPE POPUPS
+       ============================================================== */
+    let lastSimResult = null;
+    let activeMeterPopupId = null;
+    let activeOscPopupId = null;
+    let oscFrozen = false;
+    let oscPhaseOffset = 0;
+    let oscRafId = null;
+    let oscLastFrameTs = 0;
+    const OSC_TIMEBASES = [0.5, 1, 2, 5, 10, 20, 50]; // ms/div (10 horizontal divs)
+    const OSC_VOLTS_DIV = [0.5, 1, 2, 5, 10, 20, 50]; // V/div (8 vertical divs: ±4 divs)
+    let oscTimeIdx = 3; // 5 ms/div -> 50 ms window
+    let oscVoltIdx = 3; // 5 V/div -> ±20 V
+
+    function openInstrumentPopup(compId) {
+      const comp = labState.components.find((c) => c.id === compId);
+      if (!comp) return;
+      if (comp.kind === 'oscilloscope') {
+        activeOscPopupId = comp.id;
+        oscFrozen = false;
+        const modal = document.getElementById('oscPopupModal');
+        modal?.classList.add('open');
+        updateOscControlsLabels();
+        startOscLoop();
+      } else if (comp.kind === 'voltmeter' || comp.kind === 'ammeter' || comp.kind === 'ohmmeter') {
+        activeMeterPopupId = comp.id;
+        document.getElementById('meterPopupModal')?.classList.add('open');
+        refreshMeterPopup();
+      }
+    }
+
+    function refreshMeterPopup() {
+      if (!activeMeterPopupId) return;
+      const comp = labState.components.find((c) => c.id === activeMeterPopupId);
+      if (!comp) { activeMeterPopupId = null; document.getElementById('meterPopupModal')?.classList.remove('open'); return; }
+      const det = lastSimResult?.meterDetails?.[comp.id] || null;
+      const reading = lastSimResult?.meterReadings?.[comp.id] || (comp.kind === 'ohmmeter' ? 'OL' : (comp.kind === 'ammeter' ? '0.00mA' : '0.00V'));
+      const titleEl = document.getElementById('meterPopupTitle');
+      const valEl = document.getElementById('meterPopupValue');
+      const subEl = document.getElementById('meterPopupSub');
+      const warnEl = document.getElementById('meterPopupWarning');
+      const modeRow = document.getElementById('meterPopupModeRow');
+      const hintEl = document.getElementById('meterPopupHint');
+      const btnDC = document.getElementById('btnMeterModeDC');
+      const btnAC = document.getElementById('btnMeterModeAC');
+
+      const isEn = currentLang === 'en';
+      const labelMap = {
+        voltmeter: isEn ? `📟 Digital Voltmeter (${comp.name || 'VM'})` : `📟 الفولتميتر الرقمي (${comp.name || 'VM'})`,
+        ammeter: isEn ? `📟 Digital Ammeter (${comp.name || 'AM'})` : `📟 الأميتر الرقمي (${comp.name || 'AM'})`,
+        ohmmeter: isEn ? `📟 Digital Ohmmeter (${comp.name || 'OM'})` : `📟 الأوميتر الرقمي (${comp.name || 'OM'})`,
+      };
+      if (titleEl) titleEl.textContent = labelMap[comp.kind] || comp.name;
+      if (valEl) {
+        valEl.textContent = reading;
+        valEl.style.color = comp.kind === 'ammeter' ? '#22C55E' : (comp.kind === 'ohmmeter' ? '#F59E0B' : '#38BDF8');
+      }
+      if (subEl) {
+        const connected = Boolean(det?.connected);
+        if (comp.kind === 'ohmmeter') {
+          subEl.textContent = connected ? (isEn ? '● Resistance Detected' : '● مقاومة متصلة — قياس مباشر') : (isEn ? '○ Open Loop (OL)' : '○ دائرة مفتوحة (OL)');
+        } else {
+          const m = comp.meterMode || 'DC';
+          subEl.textContent = `${m} ${isEn ? 'Mode' : 'وضع'} • ${connected ? (isEn ? '● Active Signal' : '● إشارة نشطة') : (isEn ? '○ No Signal / 0' : '○ لا توجد إشارة / صفر')}`;
+        }
+      }
+      if (warnEl) {
+        if (det?.seriesWarning) {
+          warnEl.style.display = 'block';
+          warnEl.textContent = isEn
+            ? '⚠️ Voltmeter is connected in SERIES! Its 10 MΩ internal resistance blocks current. Connect it in PARALLEL across the target component.'
+            : '⚠️ تنبيه: الفولتميتر موصول على التوالي! مقاومته الداخلية العالية (10 MΩ) تمنع مرور التيار. وصّله على التوازي مع القطعة المراد قياس جهدها.';
+        } else {
+          warnEl.style.display = 'none';
+        }
+      }
+      if (modeRow) {
+        modeRow.style.display = (comp.kind === 'voltmeter' || comp.kind === 'ammeter') ? 'flex' : 'none';
+        const curMode = comp.meterMode || 'DC';
+        if (btnDC) { btnDC.style.borderColor = curMode === 'DC' ? '#38BDF8' : ''; btnDC.style.color = curMode === 'DC' ? '#38BDF8' : ''; }
+        if (btnAC) { btnAC.style.borderColor = curMode === 'AC' ? '#38BDF8' : ''; btnAC.style.color = curMode === 'AC' ? '#38BDF8' : ''; }
+      }
+      if (hintEl) {
+        if (comp.kind === 'voltmeter') hintEl.textContent = isEn ? 'Tip: Connect Voltmeter in PARALLEL across any resistor, LED, or power source.' : 'نصيحة: يُوصل الفولتميتر دائماً على التوازي بين طرفي القطعة المراد قياس جهدها.';
+        else if (comp.kind === 'ammeter') hintEl.textContent = isEn ? 'Tip: Connect Ammeter in SERIES along the current path.' : 'نصيحة: يُوصل الأميتر دائماً على التوالي داخل مسار التيار الكهربائي.';
+        else hintEl.textContent = isEn ? 'Tip: Ohmmeter measures equivalent resistance without needing a power source.' : 'نصيحة: يقيس الأوميتر المقاومة المكافئة مباشرة دون الحاجة لمصدر طاقة.';
+      }
+    }
+
+    function updateOscControlsLabels() {
+      const tb = OSC_TIMEBASES[oscTimeIdx];
+      const vd = OSC_VOLTS_DIV[oscVoltIdx];
+      const tbLbl = document.getElementById('oscTimebaseLabel');
+      const vdLbl = document.getElementById('oscVoltsDivLabel');
+      const xB = document.getElementById('oscXBoundsLabel');
+      const yB = document.getElementById('oscYBoundsLabel');
+      const freezeBtn = document.getElementById('btnOscFreeze');
+      const statePill = document.getElementById('oscStatePill');
+      if (tbLbl) tbLbl.textContent = `${tb} ms/div`;
+      if (vdLbl) vdLbl.textContent = `${vd} V/div`;
+      if (xB) xB.textContent = `0 → ${(tb * 10).toFixed(tb < 1 ? 1 : 0)} ms`;
+      if (yB) yB.textContent = `±${(vd * 4).toFixed(vd < 1 ? 1 : 0)} V`;
+      if (freezeBtn) freezeBtn.textContent = oscFrozen ? (currentLang === 'en' ? '▶️ Run' : '▶️ استئناف') : (currentLang === 'en' ? '⏸️ Freeze' : '⏸️ تثبيت');
+      if (statePill) {
+        statePill.textContent = oscFrozen ? (currentLang === 'en' ? '⏸ FROZEN' : '⏸ مثبّت') : '● LIVE';
+        statePill.style.background = oscFrozen ? 'rgba(245,158,11,0.2)' : 'rgba(34,197,94,0.18)';
+        statePill.style.color = oscFrozen ? '#FCD34D' : '#4ADE80';
+      }
+    }
+
+    function drawOscFrame(ts) {
+      if (!activeOscPopupId) { oscRafId = null; return; }
+      const comp = labState.components.find((c) => c.id === activeOscPopupId);
+      const canvas = document.getElementById('oscCanvas');
+      if (!comp || !canvas) { activeOscPopupId = null; oscRafId = null; return; }
+
+      const det = lastSimResult?.meterDetails?.[comp.id] || { isAC: false, rawV: 0, vRms: 0, vPeak: 0, hz: 0, phase: 0, seriesWarning: false };
+      const titleEl = document.getElementById('oscPopupTitle');
+      if (titleEl) titleEl.textContent = currentLang === 'en' ? `〰️ Oscilloscope (${comp.name || 'OSC'})` : `〰️ راسم الإشارة (${comp.name || 'OSC'})`;
+      const warnEl = document.getElementById('oscPopupWarning');
+      if (warnEl) {
+        if (det.seriesWarning) {
+          warnEl.style.display = 'block';
+          warnEl.textContent = currentLang === 'en'
+            ? '⚠️ Oscilloscope is connected in SERIES! Connect CH1 & GND in PARALLEL across the signal.'
+            : '⚠️ تنبيه: راسم الإشارة موصول على التوالي فيمنع مرور التيار! وصّل طرفيه على التوازي مع المصدر أو الحمل.';
+        } else {
+          warnEl.style.display = 'none';
+        }
+      }
+
+      if (!oscFrozen && det.isAC && oscLastFrameTs) {
+        const dtSec = Math.min(0.05, (ts - oscLastFrameTs) / 1000);
+        oscPhaseOffset = (oscPhaseOffset + dtSec * 3.2) % (Math.PI * 2);
+      }
+      oscLastFrameTs = ts || performance.now();
+
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      const midY = H / 2;
+      const tbMs = OSC_TIMEBASES[oscTimeIdx]; // ms per div (10 divs across)
+      const totalMs = tbMs * 10;
+      const vDiv = OSC_VOLTS_DIV[oscVoltIdx]; // V per div (4 divs above & 4 below)
+      const maxV = vDiv * 4;
+
+      // Background & phosphor grid
+      ctx.fillStyle = '#04100B';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(34,197,94,0.16)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 10; i++) {
+        const x = (W / 10) * i;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let j = 1; j < 8; j++) {
+        const y = (H / 8) * j;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+      // Center axes (X=0V & Y center)
+      ctx.strokeStyle = 'rgba(34,197,94,0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(W, midY); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+
+      // Axis scale labels
+      ctx.fillStyle = 'rgba(148,163,184,0.85)';
+      ctx.font = '10px monospace';
+      ctx.fillText(`+${maxV}V`, 6, 12);
+      ctx.fillText('0V', 6, midY - 4);
+      ctx.fillText(`-${maxV}V`, 6, H - 5);
+      ctx.fillText(`${totalMs}ms`, W - 44, H - 5);
+
+      const evalVoltage = (tMs) => {
+        if (det.isAC) {
+          const phRad = ((det.phase || 0) * Math.PI) / 180;
+          return det.vPeak * Math.sin(2 * Math.PI * (det.hz || 50) * (tMs / 1000) + phRad + oscPhaseOffset);
+        }
+        return det.rawV || 0;
+      };
+
+      // Draw waveform
+      ctx.strokeStyle = det.isAC ? '#22C55E' : '#38BDF8';
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = det.isAC ? 'rgba(34,197,94,0.65)' : 'rgba(56,189,248,0.65)';
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      for (let px = 0; px <= W; px += 2) {
+        const tMs = (px / W) * totalMs;
+        const v = evalVoltage(tMs);
+        const y = midY - (v / maxV) * (H / 2);
+        const clampedY = Math.max(4, Math.min(H - 4, y));
+        if (px === 0) ctx.moveTo(px, clampedY);
+        else ctx.lineTo(px, clampedY);
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Interactive Cursor X/Y
+      const cursorSlider = document.getElementById('oscCursorRange');
+      const cRatio = cursorSlider ? Number(cursorSlider.value) / 1000 : 0.25;
+      const cX = cRatio * W;
+      const cT = cRatio * totalMs;
+      const cV = evalVoltage(cT);
+      const cY = Math.max(6, Math.min(H - 6, midY - (cV / maxV) * (H / 2)));
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#FACC15';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(cX, 0); ctx.lineTo(cX, H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, cY); ctx.lineTo(W, cY); ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#FACC15';
+      ctx.beginPath(); ctx.arc(cX, cY, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#04100B'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      const cRead = document.getElementById('oscCursorReadout');
+      if (cRead) cRead.textContent = `t = ${cT.toFixed(2)} ms | V(t) = ${cV.toFixed(2)} V`;
+
+      const mVrms = document.getElementById('oscMetricVrms');
+      const mVpk = document.getElementById('oscMetricVpeak');
+      const mVpp = document.getElementById('oscMetricVpp');
+      const mFreq = document.getElementById('oscMetricFreq');
+      const mPh = document.getElementById('oscMetricPhase');
+      if (mVrms) mVrms.textContent = `${(det.vRms || 0).toFixed(2)} V`;
+      if (mVpk) mVpk.textContent = `${(det.vPeak || 0).toFixed(2)} V`;
+      if (mVpp) mVpp.textContent = `${(det.isAC ? (det.vPeak || 0) * 2 : 0).toFixed(2)} V`;
+      if (mFreq) mFreq.textContent = det.isAC ? `${det.hz} Hz` : 'DC';
+      if (mPh) mPh.textContent = det.isAC ? `${det.phase || 0}°` : '0°';
+
+      oscRafId = requestAnimationFrame(drawOscFrame);
+    }
+
+    function startOscLoop() {
+      if (oscRafId) cancelAnimationFrame(oscRafId);
+      oscLastFrameTs = performance.now();
+      oscRafId = requestAnimationFrame(drawOscFrame);
+    }
+
+    function closeOscPopup() {
+      activeOscPopupId = null;
+      if (oscRafId) { cancelAnimationFrame(oscRafId); oscRafId = null; }
+      document.getElementById('oscPopupModal')?.classList.remove('open');
+    }
+
+    function refreshOpenInstrumentPopups() {
+      if (activeMeterPopupId) refreshMeterPopup();
+    }
+
+    document.getElementById('floatBtnMeterView')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (labState.selectedComponentId) openInstrumentPopup(labState.selectedComponentId);
+    });
+    document.getElementById('btnCloseMeterPopup')?.addEventListener('click', () => {
+      activeMeterPopupId = null;
+      document.getElementById('meterPopupModal')?.classList.remove('open');
+    });
+    document.getElementById('meterPopupModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'meterPopupModal') { activeMeterPopupId = null; e.target.classList.remove('open'); }
+    });
+    const setActiveMeterMode = (mode) => {
+      const comp = labState.components.find((c) => c.id === activeMeterPopupId);
+      if (!comp || (comp.kind !== 'voltmeter' && comp.kind !== 'ammeter')) return;
+      comp.meterMode = mode;
+      labState.revision++;
+      circuitDirty = true;
+      render();
+      refreshMeterPopup();
+    };
+    document.getElementById('btnMeterModeDC')?.addEventListener('click', () => setActiveMeterMode('DC'));
+    document.getElementById('btnMeterModeAC')?.addEventListener('click', () => setActiveMeterMode('AC'));
+
+    document.getElementById('btnCloseOscPopup')?.addEventListener('click', closeOscPopup);
+    document.getElementById('oscPopupModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'oscPopupModal') closeOscPopup();
+    });
+    document.getElementById('btnOscFreeze')?.addEventListener('click', () => {
+      oscFrozen = !oscFrozen;
+      updateOscControlsLabels();
+    });
+    document.getElementById('btnOscTimeMinus')?.addEventListener('click', () => {
+      oscTimeIdx = Math.max(0, oscTimeIdx - 1);
+      updateOscControlsLabels();
+    });
+    document.getElementById('btnOscTimePlus')?.addEventListener('click', () => {
+      oscTimeIdx = Math.min(OSC_TIMEBASES.length - 1, oscTimeIdx + 1);
+      updateOscControlsLabels();
+    });
+    document.getElementById('btnOscVoltMinus')?.addEventListener('click', () => {
+      oscVoltIdx = Math.max(0, oscVoltIdx - 1);
+      updateOscControlsLabels();
+    });
+    document.getElementById('btnOscVoltPlus')?.addEventListener('click', () => {
+      oscVoltIdx = Math.min(OSC_VOLTS_DIV.length - 1, oscVoltIdx + 1);
+      updateOscControlsLabels();
+    });
+
+    // Direct pointer/touch scrub on oscilloscope canvas to place cursor X/Y
+    const oscCanvasEl = document.getElementById('oscCanvas');
+    let oscScrubbing = false;
+    const scrubOscCursor = (ev) => {
+      if (!oscCanvasEl) return;
+      const rect = oscCanvasEl.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      const sl = document.getElementById('oscCursorRange');
+      if (sl) sl.value = String(Math.round(ratio * 1000));
+    };
+    oscCanvasEl?.addEventListener('pointerdown', (ev) => { oscScrubbing = true; scrubOscCursor(ev); });
+    window.addEventListener('pointermove', (ev) => { if (oscScrubbing) scrubOscCursor(ev); });
+    window.addEventListener('pointerup', () => { oscScrubbing = false; });
   </script>
 </body>
 </html>

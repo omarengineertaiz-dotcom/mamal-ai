@@ -362,7 +362,7 @@ test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill belo
   assert.equal(html.includes('الوضع المحلي'), false);
   assert.equal(html.includes('شبيهة بـ Multisim'), false);
   assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
-  assert.ok(html.includes('v3.1.7.4'));
+  assert.ok(html.includes('v3.1.7.5'));
 });
 
 
@@ -512,4 +512,51 @@ test('V3174-UI-001: index.html includes Clear Chat button, Quick Center button, 
   assert.ok(html.includes('id="propAcPhaseInput"'));
   assert.ok(html.includes('function getCompRefPrefix('));
   assert.ok(html.includes('viewBoxState.zoom = 1.0;'));
+});
+
+test('V3175-PHYS-001: Parallel voltmeter reads accurately without warning, series voltmeter warns and prevents false wire glow', () => {
+  const dc = { id: 'dc1', kind: 'dc_source', voltageV: 6.7, ports: [{ id: 'dc1-p' }, { id: 'dc1-n' }] };
+  const r1 = { id: 'r1', kind: 'resistor', resistanceOhms: 330, ports: [{ id: 'r1-1' }, { id: 'r1-2' }] };
+  const vm = { id: 'vm1', kind: 'voltmeter', meterMode: 'DC', ports: [{ id: 'vm1-p' }, { id: 'vm1-n' }] };
+
+  // Parallel connection
+  const resPar = simulateExtended({
+    components: [dc, r1, vm],
+    wires: [
+      { id: 'w1', fromPortId: 'dc1-p', toPortId: 'r1-1' },
+      { id: 'w2', fromPortId: 'r1-2', toPortId: 'dc1-n' },
+      { id: 'w3', fromPortId: 'vm1-p', toPortId: 'r1-1' },
+      { id: 'w4', fromPortId: 'vm1-n', toPortId: 'r1-2' },
+    ],
+  });
+  assert.equal(resPar.status, 'valid');
+  assert.equal(resPar.meterReadings.vm1, '6.70V');
+  assert.equal(resPar.meterDetails.vm1.seriesWarning, false);
+  assert.ok(resPar.values.circuitCurrentA > 0.019);
+
+  // Series connection (blocking)
+  const resSer = simulateExtended({
+    components: [dc, r1, vm],
+    wires: [
+      { id: 'w1', fromPortId: 'dc1-p', toPortId: 'vm1-p' },
+      { id: 'w2', fromPortId: 'vm1-n', toPortId: 'r1-1' },
+      { id: 'w3', fromPortId: 'r1-2', toPortId: 'dc1-n' },
+    ],
+  });
+  assert.equal(resSer.status, 'open');
+  assert.equal(resSer.meterDetails.vm1.seriesWarning, true);
+  assert.ok(resSer.diagnostics.some((d) => d.code === 'VOLTMETER_SERIES_WARNING'));
+  assert.equal(resSer.activeWireIds.length, 0);
+});
+
+test('V3175-UI-001: Multisim instrument popups, live oscilloscope controls, and lab-locked viewport pinning exist', async () => {
+  const fs = await import('node:fs');
+  const idx = fs.readFileSync('index.html', 'utf8');
+  assert.ok(idx.includes('id="meterPopupModal"'));
+  assert.ok(idx.includes('id="oscPopupModal"'));
+  assert.ok(idx.includes('id="oscCanvas"'));
+  assert.ok(idx.includes('id="btnOscFreeze"'));
+  assert.ok(idx.includes('id="oscCursorRange"'));
+  assert.ok(idx.includes('id="floatBtnMeterView"'));
+  assert.ok(idx.includes('body.lab-locked'));
 });

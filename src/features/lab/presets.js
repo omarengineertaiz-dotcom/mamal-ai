@@ -489,22 +489,26 @@ export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0, mete
       `;
     case 'voltmeter': {
       const readout = meterText || '0.00V';
+      const active = Boolean(meterText && !/^0\.00V~?$/.test(meterText));
       return `
-        <line x1="10" y1="40" x2="34" y2="40" stroke="#38BDF8" stroke-width="2"/>
-        <circle cx="60" cy="40" r="24" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="2.2"/>
-        <text x="60" y="34" text-anchor="middle" fill="#38BDF8" font-size="11" font-weight="900" font-family="monospace">V</text>
-        <text x="60" y="50" text-anchor="middle" fill="${stroke}" font-size="10.5" font-weight="800" font-family="monospace">${readout}</text>
-        <line x1="86" y1="40" x2="110" y2="40" stroke="#38BDF8" stroke-width="2"/>
+        <line x1="10" y1="40" x2="34" y2="40" stroke="#38BDF8" stroke-width="2.2"/>
+        <circle cx="60" cy="40" r="25" fill="${active ? 'rgba(56,189,248,0.22)' : 'rgba(56,189,248,0.10)'}" stroke="#38BDF8" stroke-width="${active ? '2.6' : '2'}"/>
+        <circle cx="77" cy="21" r="3.6" fill="${active ? '#22C55E' : '#475569'}" stroke="#0F172A" stroke-width="1"/>
+        <text x="60" y="33" text-anchor="middle" fill="#38BDF8" font-size="11" font-weight="900" font-family="monospace">V</text>
+        <text x="60" y="50" text-anchor="middle" fill="${active ? '#E0F2FE' : stroke}" font-size="11.5" font-weight="900" font-family="monospace">${readout}</text>
+        <line x1="85" y1="40" x2="110" y2="40" stroke="#38BDF8" stroke-width="2.2"/>
       `;
     }
     case 'ammeter': {
       const readout = meterText || '0.00mA';
+      const active = Boolean(meterText && !/^0(\.00)?(mA|A|µA)~?$/.test(meterText));
       return `
-        <line x1="10" y1="40" x2="34" y2="40" stroke="#22C55E" stroke-width="2"/>
-        <circle cx="60" cy="40" r="24" fill="rgba(34,197,94,0.12)" stroke="#22C55E" stroke-width="2.2"/>
-        <text x="60" y="34" text-anchor="middle" fill="#22C55E" font-size="11" font-weight="900" font-family="monospace">A</text>
-        <text x="60" y="50" text-anchor="middle" fill="${stroke}" font-size="10" font-weight="800" font-family="monospace">${readout}</text>
-        <line x1="86" y1="40" x2="110" y2="40" stroke="#22C55E" stroke-width="2"/>
+        <line x1="10" y1="40" x2="34" y2="40" stroke="#22C55E" stroke-width="2.2"/>
+        <circle cx="60" cy="40" r="25" fill="${active ? 'rgba(34,197,94,0.22)' : 'rgba(34,197,94,0.10)'}" stroke="#22C55E" stroke-width="${active ? '2.6' : '2'}"/>
+        <circle cx="77" cy="21" r="3.6" fill="${active ? '#22C55E' : '#475569'}" stroke="#0F172A" stroke-width="1"/>
+        <text x="60" y="33" text-anchor="middle" fill="#22C55E" font-size="11" font-weight="900" font-family="monospace">A</text>
+        <text x="60" y="50" text-anchor="middle" fill="${active ? '#DCFCE7' : stroke}" font-size="10.8" font-weight="900" font-family="monospace">${readout}</text>
+        <line x1="85" y1="40" x2="110" y2="40" stroke="#22C55E" stroke-width="2.2"/>
       `;
     }
     case 'junction':
@@ -514,12 +518,14 @@ export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0, mete
       `;
     case 'ohmmeter': {
       const readout = meterText || 'OL';
+      const active = Boolean(meterText && meterText !== 'OL');
       return `
-        <line x1="10" y1="40" x2="34" y2="40" stroke="#F59E0B" stroke-width="2"/>
-        <circle cx="60" cy="40" r="24" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="2.2"/>
-        <text x="60" y="34" text-anchor="middle" fill="#F59E0B" font-size="11" font-weight="900" font-family="monospace">Ω</text>
-        <text x="60" y="50" text-anchor="middle" fill="${stroke}" font-size="9.5" font-weight="800" font-family="monospace">${readout}</text>
-        <line x1="86" y1="40" x2="110" y2="40" stroke="#F59E0B" stroke-width="2"/>
+        <line x1="10" y1="40" x2="34" y2="40" stroke="#F59E0B" stroke-width="2.2"/>
+        <circle cx="60" cy="40" r="25" fill="${active ? 'rgba(245,158,11,0.22)' : 'rgba(245,158,11,0.10)'}" stroke="#F59E0B" stroke-width="${active ? '2.6' : '2'}"/>
+        <circle cx="77" cy="21" r="3.6" fill="${active ? '#22C55E' : '#475569'}" stroke="#0F172A" stroke-width="1"/>
+        <text x="60" y="33" text-anchor="middle" fill="#F59E0B" font-size="11" font-weight="900" font-family="monospace">Ω</text>
+        <text x="60" y="50" text-anchor="middle" fill="${active ? '#FEF3C7' : stroke}" font-size="10.5" font-weight="900" font-family="monospace">${readout}</text>
+        <line x1="85" y1="40" x2="110" y2="40" stroke="#F59E0B" stroke-width="2.2"/>
       `;
     }
     case 'oscilloscope': {

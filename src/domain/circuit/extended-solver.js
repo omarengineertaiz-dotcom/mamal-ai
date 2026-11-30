@@ -193,7 +193,7 @@ export function simulateExtended(snapshot) {
   const digital = evaluateDigitalNetwork(components, wires);
 
   const result = {
-    modelVersion: '3.1.7.4',
+    modelVersion: '3.1.7.5',
     status: 'open',
     values: {
       sourceVoltageV: null,
@@ -208,6 +208,7 @@ export function simulateExtended(snapshot) {
     activeWireIds: [...digital.highWireIds],
     logicStates: digital.logicStates,
     meterReadings: {},
+    meterDetails: {},
     blownFuseIds: [],
     diagnostics: [],
     modelNotes: [],
@@ -238,7 +239,7 @@ export function simulateExtended(snapshot) {
     for (const om of ohmmeters) {
       const nPos = oFind(om.ports[0].id);
       const nNeg = oFind(om.ports[1].id);
-      if (nPos === nNeg) { result.meterReadings[om.id] = '0Ω'; continue; }
+      if (nPos === nNeg) { result.meterReadings[om.id] = '0Ω'; result.meterDetails[om.id] = { kind: 'ohmmeter', display: '0Ω', rawR: 0, connected: true }; continue; }
       const oNets = [...new Set([...oPorts].map((id) => oFind(id)))];
       const oList = [nNeg, ...oNets.filter((n) => n !== nNeg)];
       const oIdx = new Map(oList.map((n, i) => [n, i]));
@@ -264,7 +265,9 @@ export function simulateExtended(snapshot) {
       z[nn] = 1.0; // 1V test excitation
       const sol = solveLinearSystem(A, z);
       const iTest = sol ? Math.abs(sol[nn]) : 0;
-      result.meterReadings[om.id] = iTest > 1e-9 ? formatResistance(1.0 / iTest) : 'OL';
+      const omDisp = iTest > 1e-9 ? formatResistance(1.0 / iTest) : 'OL';
+      result.meterReadings[om.id] = omDisp;
+      result.meterDetails[om.id] = { kind: 'ohmmeter', display: omDisp, rawR: omDisp === 'OL' ? null : (1.0 / iTest), connected: omDisp !== 'OL' };
     }
   }
 
@@ -545,26 +548,58 @@ export function simulateExtended(snapshot) {
   let activeLedVf = null;
 
   const acSrc = analogComps.find((c) => c.kind === 'ac_source');
+  const seriesMeterBlockers = [];
   for (const c of analogComps) {
     if (c.kind === 'voltmeter' && c.ports.length >= 2) {
       const vMeas = nodeV(c.ports[0].id) - nodeV(c.ports[1].id);
       const valV = Math.abs(vMeas) < 1e-4 ? 0 : vMeas;
-      result.meterReadings[c.id] = c.meterMode === 'AC' ? `${Math.abs(valV).toFixed(2)}V~` : `${valV.toFixed(2)}V`;
+      const disp = c.meterMode === 'AC' ? `${Math.abs(valV).toFixed(2)}V~` : `${valV.toFixed(2)}V`;
+      result.meterReadings[c.id] = disp;
+      const isSeriesBlock = totalI < 5e-6 && Math.abs(Vs) > 0.5 && Math.abs(valV) > 0.5 && Math.abs(valV) >= 0.75 * Math.abs(Vs);
+      if (isSeriesBlock) seriesMeterBlockers.push(c);
+      result.meterDetails[c.id] = {
+        kind: 'voltmeter',
+        display: disp,
+        rawV: valV,
+        mode: c.meterMode || 'DC',
+        connected: Math.abs(valV) > 1e-4,
+        seriesWarning: isSeriesBlock,
+      };
     } else if (c.kind === 'ammeter' && c.ports.length >= 2) {
       const iMeas = Math.abs(nodeV(c.ports[0].id) - nodeV(c.ports[1].id)) / AMMETER_R;
       const fmt = formatCurrent(iMeas < 1e-7 ? 0 : iMeas);
-      result.meterReadings[c.id] = c.meterMode === 'AC' ? `${fmt.value}${fmt.unit}~` : `${fmt.value}${fmt.unit}`;
-      if (iMeas > 1e-7) activeCompIds.add(c.id);
+      const disp = c.meterMode === 'AC' ? `${fmt.value}${fmt.unit}~` : `${fmt.value}${fmt.unit}`;
+      result.meterReadings[c.id] = disp;
+      if (iMeas > 1e-5) activeCompIds.add(c.id);
+      result.meterDetails[c.id] = {
+        kind: 'ammeter',
+        display: disp,
+        rawI: iMeas < 1e-7 ? 0 : iMeas,
+        mode: c.meterMode || 'DC',
+        connected: iMeas > 1e-6,
+      };
     } else if (c.kind === 'oscilloscope' && c.ports.length >= 2) {
       const vMeas = nodeV(c.ports[0].id) - nodeV(c.ports[1].id);
       const valV = Math.abs(vMeas) < 1e-4 ? 0 : vMeas;
-      if (acSrc && Math.abs(valV) > 1e-4) {
-        const hz = Number(acSrc.frequencyHz) || 50;
-        const ph = Number(acSrc.phaseDeg) || 0;
-        result.meterReadings[c.id] = `AC|${Math.abs(valV).toFixed(2)}|${hz}|${ph}`;
-      } else {
-        result.meterReadings[c.id] = `DC|${valV.toFixed(2)}`;
-      }
+      const isAC = Boolean(acSrc && Math.abs(valV) > 1e-4);
+      const hz = isAC ? (Number(acSrc.frequencyHz) || 50) : 0;
+      const ph = isAC ? (Number(acSrc.phaseDeg) || 0) : 0;
+      const disp = isAC ? `AC|${Math.abs(valV).toFixed(2)}|${hz}|${ph}` : `DC|${valV.toFixed(2)}`;
+      result.meterReadings[c.id] = disp;
+      const isSeriesBlock = totalI < 5e-6 && Math.abs(Vs) > 0.5 && Math.abs(valV) > 0.5 && Math.abs(valV) >= 0.75 * Math.abs(Vs);
+      if (isSeriesBlock) seriesMeterBlockers.push(c);
+      result.meterDetails[c.id] = {
+        kind: 'oscilloscope',
+        display: disp,
+        isAC,
+        rawV: valV,
+        vRms: Math.abs(valV),
+        vPeak: isAC ? Math.abs(valV) * Math.SQRT2 : valV,
+        hz,
+        phase: ph,
+        connected: Math.abs(valV) > 1e-4,
+        seriesWarning: isSeriesBlock,
+      };
     }
   }
   result.blownFuseIds = [...blownFuses];
@@ -606,6 +641,22 @@ export function simulateExtended(snapshot) {
       affectedIds: overcurrentLeds.map((o) => o.comp.id),
       messageAr: `خطر تيار زائد على الصمام LED (${iFmt.value} ${iFmt.unit} يتجاوز الحد الآمن ${(first.maxI * 1000).toFixed(0)} mA)! أضف أو زد قيمة المقاومة.`,
       messageEn: `Overcurrent danger on LED (${iFmt.value} ${iFmt.unit} exceeds safe limit ${(first.maxI * 1000).toFixed(0)} mA)! Add or increase series resistance.`,
+    });
+    return result;
+  }
+
+  if (seriesMeterBlockers.length > 0 && totalI < 5e-6) {
+    result.status = 'open';
+    result.values.sourceVoltageV = Vs;
+    result.values.circuitCurrentA = 0;
+    result.values.resistorVoltageV = 0;
+    result.activeWireIds = [...digital.highWireIds];
+    result.diagnostics.push({
+      code: 'VOLTMETER_SERIES_WARNING',
+      severity: 'warning',
+      affectedIds: seriesMeterBlockers.map((m) => m.id),
+      messageAr: 'تنبيه: الفولتميتر أو راسم الإشارة موصول على التوالي! مقاومته الداخلية العالية (10 MΩ) تمنع مرور التيار في الدائرة — وصّله على التوازي مع القطعة المراد قياس جهدها.',
+      messageEn: 'Warning: Voltmeter or Oscilloscope is connected in series! Its high internal resistance (10 MΩ) blocks circuit current — connect it in parallel across the component.',
     });
     return result;
   }
@@ -674,7 +725,7 @@ export function simulateExtended(snapshot) {
     if (c.kind === 'resistor' || c.kind === 'potentiometer' || c.kind === 'lamp') {
       const rVal = Math.max(0.01, Number(c.resistanceOhms) || 100);
       const iBranch = vDrop / rVal;
-      if (iBranch > 1e-7) {
+      if (iBranch > 1e-5) {
         activeCompIds.add(c.id);
         if (firstVoltage === null) firstVoltage = vDrop;
         details.push({ id: c.id, name: c.name, voltageV: vDrop, currentA: iBranch, resistanceOhms: rVal });
