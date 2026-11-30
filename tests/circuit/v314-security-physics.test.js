@@ -362,7 +362,7 @@ test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill belo
   assert.equal(html.includes('الوضع المحلي'), false);
   assert.equal(html.includes('شبيهة بـ Multisim'), false);
   assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
-  assert.ok(html.includes('v3.1.7.3'));
+  assert.ok(html.includes('v3.1.7.4'));
 });
 
 
@@ -459,4 +459,57 @@ test('V3173-UI-001: index.html translates digital labels & drag pill in EN mode 
   assert.ok(html.includes("'Logic Gate Type:'"));
   assert.ok(html.includes("'⠿ Move'"));
   assert.ok(html.includes("'Empty Lab'"));
+});
+
+
+test('V3174-PHYS-001: Ohmmeter measures exact equivalent resistance (330Ω) without power source and OL when open', async () => {
+  const { simulateExtended } = await import('../../src/domain/circuit/extended-solver.js');
+  const closedSnap = {
+    components: [
+      { id: 'r1', kind: 'resistor', resistanceOhms: 330, ports: [{ id: 'p_ra' }, { id: 'p_rb' }] },
+      { id: 'om1', kind: 'ohmmeter', ports: [{ id: 'p_op' }, { id: 'p_on' }] },
+    ],
+    wires: [
+      { id: 'w1', fromPortId: 'p_op', toPortId: 'p_ra' },
+      { id: 'w2', fromPortId: 'p_on', toPortId: 'p_rb' },
+    ],
+  };
+  const resClosed = simulateExtended(closedSnap);
+  assert.equal(resClosed.status, 'valid');
+  assert.equal(resClosed.meterReadings['om1'], '330Ω');
+
+  const openSnap = { components: closedSnap.components, wires: [] };
+  const resOpen = simulateExtended(openSnap);
+  assert.equal(resOpen.meterReadings['om1'], 'OL');
+});
+
+test('V3174-PHYS-002: Oscilloscope outputs live AC waveform data (Vrms, Hz, Phase) from AC source', async () => {
+  const { simulateExtended } = await import('../../src/domain/circuit/extended-solver.js');
+  const snap = {
+    components: [
+      { id: 'ac1', kind: 'ac_source', voltageV: 12, frequencyHz: 60, phaseDeg: 45, ports: [{ id: 'p_ap' }, { id: 'p_an' }] },
+      { id: 'r1', kind: 'resistor', resistanceOhms: 1000, ports: [{ id: 'p_ra' }, { id: 'p_rb' }] },
+      { id: 'sc1', kind: 'oscilloscope', ports: [{ id: 'p_sp' }, { id: 'p_sn' }] },
+    ],
+    wires: [
+      { id: 'w1', fromPortId: 'p_ap', toPortId: 'p_ra' },
+      { id: 'w2', fromPortId: 'p_rb', toPortId: 'p_an' },
+      { id: 'w3', fromPortId: 'p_ap', toPortId: 'p_sp' },
+      { id: 'w4', fromPortId: 'p_an', toPortId: 'p_sn' },
+    ],
+  };
+  const res = simulateExtended(snap);
+  assert.equal(res.status, 'valid');
+  assert.equal(res.meterReadings['sc1'], 'AC|12.00|60|45');
+});
+
+test('V3174-UI-001: index.html includes Clear Chat button, Quick Center button, AC settings, and sequential refDesignator', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.ok(html.includes('id="btnClearTutorChat"'));
+  assert.ok(html.includes('id="btnQuickCenterCircuit"'));
+  assert.ok(html.includes('id="propAcFreqInput"'));
+  assert.ok(html.includes('id="propAcPhaseInput"'));
+  assert.ok(html.includes('function getCompRefPrefix('));
+  assert.ok(html.includes('viewBoxState.zoom = 1.0;'));
 });

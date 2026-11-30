@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.7.3 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
+ * Mamal AI v3.1.7.4 - Extended Educational Circuit Solver (Analog MNA + Nonlinear Diode/LED + Digital Logic Engine)
  * Computes node voltages, total current, Req, exact activeCompIds, activeWireIds,
  * enforces Diode/LED forward polarity & Vf threshold, and evaluates Digital Logic networks.
  */
@@ -193,7 +193,7 @@ export function simulateExtended(snapshot) {
   const digital = evaluateDigitalNetwork(components, wires);
 
   const result = {
-    modelVersion: '3.1.7.3',
+    modelVersion: '3.1.7.4',
     status: 'open',
     values: {
       sourceVoltageV: null,
@@ -218,7 +218,68 @@ export function simulateExtended(snapshot) {
     (c) => c.kind === 'dc_source' || c.kind === 'ac_source' || c.kind === 'current_source'
   );
 
+  // v3.1.7.4: Compute Ohmmeter readings independently using 1V test excitation across resistive network
+  const ohmmeters = components.filter((c) => c.kind === 'ohmmeter' && c.ports?.length >= 2);
+  if (ohmmeters.length > 0) {
+    const oPorts = new Set();
+    for (const c of components) for (const p of c.ports || []) oPorts.add(p.id);
+    const oParent = new Map([...oPorts].map((id) => [id, id]));
+    const oFind = (id) => { let cur = id; while (oParent.get(cur) !== cur) cur = oParent.get(cur); return cur; };
+    const oUnion = (a, b) => { if (oParent.has(a) && oParent.has(b)) oParent.set(oFind(a), oFind(b)); };
+    for (const w of wires) oUnion(w.fromPortId, w.toPortId);
+    for (const c of components) {
+      if (((c.kind === 'switch' || c.kind === 'push_button') && !c.isOpen) || c.kind === 'inductor' || c.kind === 'fuse' || c.kind === 'ammeter') {
+        if (c.ports?.length >= 2) oUnion(c.ports[0].id, c.ports[1].id);
+      }
+    }
+    const gndP = components.filter((c) => c.kind === 'ground' && c.ports?.[0]).map((c) => c.ports[0].id);
+    for (let i = 1; i < gndP.length; i++) oUnion(gndP[0], gndP[i]);
+
+    for (const om of ohmmeters) {
+      const nPos = oFind(om.ports[0].id);
+      const nNeg = oFind(om.ports[1].id);
+      if (nPos === nNeg) { result.meterReadings[om.id] = '0Ω'; continue; }
+      const oNets = [...new Set([...oPorts].map((id) => oFind(id)))];
+      const oList = [nNeg, ...oNets.filter((n) => n !== nNeg)];
+      const oIdx = new Map(oList.map((n, i) => [n, i]));
+      const nn = oList.length - 1;
+      const sz = nn + 1;
+      const A = Array.from({ length: sz }, () => Array(sz).fill(0));
+      const z = Array(sz).fill(0);
+      for (let i = 0; i < nn; i++) A[i][i] += 1e-12;
+      for (const c of components) {
+        if (c.ports?.length < 2) continue;
+        if (c.kind === 'resistor' || c.kind === 'potentiometer' || c.kind === 'lamp') {
+          const rVal = Math.max(0.01, Number(c.resistanceOhms) || 100);
+          const g = 1 / rVal;
+          const iA = oIdx.get(oFind(c.ports[0].id)) - 1;
+          const iB = oIdx.get(oFind(c.ports[1].id)) - 1;
+          if (iA >= 0) A[iA][iA] += g;
+          if (iB >= 0) A[iB][iB] += g;
+          if (iA >= 0 && iB >= 0) { A[iA][iB] -= g; A[iB][iA] -= g; }
+        }
+      }
+      const iP = oIdx.get(nPos) - 1;
+      if (iP >= 0) { A[iP][nn] += 1; A[nn][iP] += 1; }
+      z[nn] = 1.0; // 1V test excitation
+      const sol = solveLinearSystem(A, z);
+      const iTest = sol ? Math.abs(sol[nn]) : 0;
+      result.meterReadings[om.id] = iTest > 1e-9 ? formatResistance(1.0 / iTest) : 'OL';
+    }
+  }
+
   if (sources.length === 0) {
+    if (ohmmeters.length > 0 && !digital.hasDigital) {
+      result.status = 'valid';
+      result.diagnostics.push({
+        code: 'OHMMETER_OK',
+        severity: 'info',
+        affectedIds: ohmmeters.map((o) => o.id),
+        messageAr: `قراءة الأوميتر: ${ohmmeters.map((o) => result.meterReadings[o.id]).join(' | ')}`,
+        messageEn: `Ohmmeter reading: ${ohmmeters.map((o) => result.meterReadings[o.id]).join(' | ')}`,
+      });
+      return result;
+    }
     if (digital.hasDigital) {
       result.status = 'valid';
       result.diagnostics.push({
@@ -334,7 +395,7 @@ export function simulateExtended(snapshot) {
       const p0 = c.ports[0].id, p1 = c.ports[1].id;
       if (c.kind === 'resistor' || c.kind === 'potentiometer' || c.kind === 'lamp') {
         stampResistor(p0, p1, c.resistanceOhms ?? 100);
-      } else if (c.kind === 'voltmeter') {
+      } else if (c.kind === 'voltmeter' || c.kind === 'oscilloscope' || c.kind === 'ohmmeter') {
         stampResistor(p0, p1, VOLTMETER_R);
       } else if (c.kind === 'ammeter') {
         stampResistor(p0, p1, AMMETER_R);
@@ -483,16 +544,27 @@ export function simulateExtended(snapshot) {
   let firstVoltage = null;
   let activeLedVf = null;
 
+  const acSrc = analogComps.find((c) => c.kind === 'ac_source');
   for (const c of analogComps) {
     if (c.kind === 'voltmeter' && c.ports.length >= 2) {
       const vMeas = nodeV(c.ports[0].id) - nodeV(c.ports[1].id);
-      const absV = Math.abs(vMeas) < 1e-4 ? 0 : vMeas;
-      result.meterReadings[c.id] = `${absV.toFixed(2)}V`;
+      const valV = Math.abs(vMeas) < 1e-4 ? 0 : vMeas;
+      result.meterReadings[c.id] = c.meterMode === 'AC' ? `${Math.abs(valV).toFixed(2)}V~` : `${valV.toFixed(2)}V`;
     } else if (c.kind === 'ammeter' && c.ports.length >= 2) {
       const iMeas = Math.abs(nodeV(c.ports[0].id) - nodeV(c.ports[1].id)) / AMMETER_R;
       const fmt = formatCurrent(iMeas < 1e-7 ? 0 : iMeas);
-      result.meterReadings[c.id] = `${fmt.value}${fmt.unit}`;
+      result.meterReadings[c.id] = c.meterMode === 'AC' ? `${fmt.value}${fmt.unit}~` : `${fmt.value}${fmt.unit}`;
       if (iMeas > 1e-7) activeCompIds.add(c.id);
+    } else if (c.kind === 'oscilloscope' && c.ports.length >= 2) {
+      const vMeas = nodeV(c.ports[0].id) - nodeV(c.ports[1].id);
+      const valV = Math.abs(vMeas) < 1e-4 ? 0 : vMeas;
+      if (acSrc && Math.abs(valV) > 1e-4) {
+        const hz = Number(acSrc.frequencyHz) || 50;
+        const ph = Number(acSrc.phaseDeg) || 0;
+        result.meterReadings[c.id] = `AC|${Math.abs(valV).toFixed(2)}|${hz}|${ph}`;
+      } else {
+        result.meterReadings[c.id] = `DC|${valV.toFixed(2)}`;
+      }
     }
   }
   result.blownFuseIds = [...blownFuses];

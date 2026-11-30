@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.7.3 - Multisim Component Library (Fixed & Variable + Digital Logic + ANSI/IEC Symbols)
+ * Mamal AI v3.1.7.4 - Multisim Component Library (Fixed & Variable + Digital Logic + ANSI/IEC Symbols)
  */
 
 export const COMPONENT_GROUPS = [
@@ -38,7 +38,7 @@ export const COMPONENT_CATALOG = [
     labelAr: 'مصدر جهد متردد ثابت (AC_VOLTAGE)', labelEn: 'Fixed AC Voltage (AC_VOLTAGE)',
     descAr: 'مصدر جهد متردد جيبي ثابت يُضبط من نافذة الخصائص.',
     descEn: 'Fixed sinusoidal AC voltage source.',
-    defaults: { voltageV: 12.0, frequencyHz: 50, isVariable: false },
+    defaults: { voltageV: 12.0, frequencyHz: 50, phaseDeg: 0, isVariable: false },
     ports: [{ suffix: 'pos', role: 'positive', label: '~+' }, { suffix: 'neg', role: 'negative', label: '~-' }],
   },
   {
@@ -47,7 +47,7 @@ export const COMPONENT_CATALOG = [
     labelAr: 'مصدر جهد متردد متغير (AC_VAR ↗)', labelEn: 'Variable AC Voltage (AC_VAR ↗)',
     descAr: 'مصدر جهد AC متغير بسهم مائل وشريط سحب حيّ.',
     descEn: 'Variable AC voltage source with diagonal arrow & live slider.',
-    defaults: { voltageV: 12.0, frequencyHz: 50, isVariable: true },
+    defaults: { voltageV: 12.0, frequencyHz: 50, phaseDeg: 0, isVariable: true },
     ports: [{ suffix: 'pos', role: 'positive', label: '~+' }, { suffix: 'neg', role: 'negative', label: '~-' }],
   },
   {
@@ -160,6 +160,15 @@ export const COMPONENT_CATALOG = [
     defaults: { maxCurrentA: 0.05 },
     ports: [{ suffix: 'a', role: 'terminal_a', label: '1' }, { suffix: 'b', role: 'terminal_b', label: '2' }],
   },
+  {
+    group: 'basic', familyAr: 'التوصيلات', familyEn: 'CONNECTORS',
+    code: 'JUNCTION', kind: 'junction', icon: '●',
+    labelAr: 'نقطة تفرّع سلك (JUNCTION)', labelEn: 'Wire Junction Node (●)',
+    descAr: 'نقطة لحام وتفرّع لربط عدة أسلاك وأجهزة قياس على التوازي بسهولة.',
+    descEn: 'Branching solder node to connect multiple wires or parallel meters cleanly.',
+    defaults: {},
+    ports: [{ suffix: 'n', role: 'node', label: '•' }],
+  },
 
   // DIODES & LEDS
   {
@@ -206,19 +215,37 @@ export const COMPONENT_CATALOG = [
     group: 'instruments', familyAr: 'أجهزة القياس', familyEn: 'MEASUREMENT',
     code: 'VOLTMETER', kind: 'voltmeter', icon: 'V',
     labelAr: 'فولتميتر رقمي (VOLTMETER)', labelEn: 'Digital Voltmeter (V)',
-    descAr: 'يقيس فرق الجهد بين نقطتين على التوازي بمقاومة داخلية عالية جداً (10MΩ) ويعرض القراءة حياً.',
-    descEn: 'Measures voltage across two nodes in parallel (10MΩ impedance) with live on-canvas readout.',
-    defaults: {},
+    descAr: 'يقيس فرق الجهد بين نقطتين على التوازي (يدعم DC و AC RMS من الإعدادات).',
+    descEn: 'Measures parallel voltage across two nodes (supports DC & AC RMS in properties).',
+    defaults: { meterMode: 'DC' },
     ports: [{ suffix: 'pos', role: 'positive', label: '+' }, { suffix: 'neg', role: 'negative', label: '-' }],
   },
   {
     group: 'instruments', familyAr: 'أجهزة القياس', familyEn: 'MEASUREMENT',
     code: 'AMMETER', kind: 'ammeter', icon: 'A',
     labelAr: 'أميتر رقمي (AMMETER)', labelEn: 'Digital Ammeter (A)',
-    descAr: 'يقيس شدة التيار المار على التوالي بمقاومة داخلية مهملة (0.01Ω) ويعرض القراءة حياً.',
-    descEn: 'Measures series branch current (0.01Ω impedance) with live on-canvas readout.',
-    defaults: {},
+    descAr: 'يقيس شدة التيار المار على التوالي (يدعم DC و AC RMS من الإعدادات).',
+    descEn: 'Measures series branch current (supports DC & AC RMS in properties).',
+    defaults: { meterMode: 'DC' },
     ports: [{ suffix: 'pos', role: 'positive', label: '+' }, { suffix: 'neg', role: 'negative', label: '-' }],
+  },
+  {
+    group: 'instruments', familyAr: 'أجهزة القياس', familyEn: 'MEASUREMENT',
+    code: 'OHMMETER', kind: 'ohmmeter', icon: 'Ω',
+    labelAr: 'أوميتر رقمي (OHMMETER)', labelEn: 'Digital Ohmmeter (Ω)',
+    descAr: 'يقيس المقاومة المكافئة بين طرفيه (Ω / kΩ / MΩ) ويعرض OL عند الفتح.',
+    descEn: 'Measures equivalent resistance across its terminals (shows OL when open).',
+    defaults: {},
+    ports: [{ suffix: 'pos', role: 'positive', label: 'Ω+' }, { suffix: 'neg', role: 'negative', label: 'Ω-' }],
+  },
+  {
+    group: 'instruments', familyAr: 'أجهزة القياس', familyEn: 'MEASUREMENT',
+    code: 'OSCILLOSCOPE', kind: 'oscilloscope', icon: '〰️',
+    labelAr: 'راسم إشارة (OSCILLOSCOPE)', labelEn: 'Live Oscilloscope (SCOPE)',
+    descAr: 'يعرض شكل الموجة الحية (الجهد، التردد Hz، وزاوية الطور °) بين طرفيه مباشرة على اللوحة.',
+    descEn: 'Displays live AC/DC waveform (Voltage, Frequency Hz, Phase °) directly on canvas.',
+    defaults: {},
+    ports: [{ suffix: 'ch1', role: 'positive', label: 'CH1' }, { suffix: 'gnd', role: 'negative', label: 'GND' }],
   },
 
   // DIGITAL LOGIC
@@ -478,6 +505,57 @@ export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0, mete
         <text x="60" y="34" text-anchor="middle" fill="#22C55E" font-size="11" font-weight="900" font-family="monospace">A</text>
         <text x="60" y="50" text-anchor="middle" fill="${stroke}" font-size="10" font-weight="800" font-family="monospace">${readout}</text>
         <line x1="86" y1="40" x2="110" y2="40" stroke="#22C55E" stroke-width="2"/>
+      `;
+    }
+    case 'junction':
+      return `
+        <circle cx="60" cy="40" r="10" fill="rgba(255,129,44,0.22)" stroke="#FF812C" stroke-width="2"/>
+        <circle cx="60" cy="40" r="4.5" fill="#FF812C"/>
+      `;
+    case 'ohmmeter': {
+      const readout = meterText || 'OL';
+      return `
+        <line x1="10" y1="40" x2="34" y2="40" stroke="#F59E0B" stroke-width="2"/>
+        <circle cx="60" cy="40" r="24" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="2.2"/>
+        <text x="60" y="34" text-anchor="middle" fill="#F59E0B" font-size="11" font-weight="900" font-family="monospace">Ω</text>
+        <text x="60" y="50" text-anchor="middle" fill="${stroke}" font-size="9.5" font-weight="800" font-family="monospace">${readout}</text>
+        <line x1="86" y1="40" x2="110" y2="40" stroke="#F59E0B" stroke-width="2"/>
+      `;
+    }
+    case 'oscilloscope': {
+      // meterText can be JSON or formatted string "AC|V|Hz|phase" or "DC|V"
+      let wavePath = 'M 26 42 L 94 42';
+      let label = '0.0V';
+      if (typeof meterText === 'string' && meterText.startsWith('AC|')) {
+        const parts = meterText.split('|');
+        const vRms = Number(parts[1]) || 0;
+        const hz = Number(parts[2]) || 50;
+        const ph = ((Number(parts[3]) || 0) * Math.PI) / 180;
+        const amp = Math.max(4, Math.min(13, vRms * 1.1));
+        const cycles = Math.max(1, Math.min(3.5, hz / 35));
+        const pts = [];
+        for (let i = 0; i <= 28; i++) {
+          const t = i / 28;
+          const x = 26 + t * 68;
+          const y = 42 - amp * Math.sin(2 * Math.PI * cycles * t + ph);
+          pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+        }
+        wavePath = pts.join(' ');
+        label = `${vRms.toFixed(1)}V ${hz}Hz`;
+      } else if (typeof meterText === 'string' && meterText.startsWith('DC|')) {
+        const vDc = Number(meterText.split('|')[1]) || 0;
+        const yOff = Math.max(28, Math.min(54, 42 - vDc * 1.2));
+        wavePath = `M 26 ${yOff.toFixed(1)} L 94 ${yOff.toFixed(1)}`;
+        label = `DC ${vDc.toFixed(1)}V`;
+      }
+      return `
+        <line x1="6" y1="40" x2="22" y2="40" stroke="#10B981" stroke-width="2"/>
+        <rect x="22" y="21" width="76" height="44" rx="5" fill="#0B131E" stroke="#10B981" stroke-width="2"/>
+        <line x1="24" y1="42" x2="96" y2="42" stroke="rgba(16,185,129,0.22)" stroke-width="1"/>
+        <line x1="60" y1="23" x2="60" y2="63" stroke="rgba(16,185,129,0.22)" stroke-width="1"/>
+        <path d="${wavePath}" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round"/>
+        <text x="60" y="61" text-anchor="middle" fill="#A7F3D0" font-size="8.5" font-weight="700" font-family="monospace">${label}</text>
+        <line x1="98" y1="40" x2="114" y2="40" stroke="#10B981" stroke-width="2"/>
       `;
     }
     default:

@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.7.2 - Hardened Netlify Serverless Function for Gemini AI Tutor
+ * Mamal AI v3.1.7.4 - Hardened Netlify Serverless Function for Gemini AI Tutor
  * Uses x-goog-api-key header, maxOutputTokens: 1024, Socratic guidance,
  * strict Origin/Referer CORS allowlist, 24KB payload cap, per-IP rate limiting, and 12s timeout.
  */
@@ -132,7 +132,8 @@ export async function handler(event) {
    - ابدأ دائماً بسؤال سقراطي موجّه يساعد الطالب على اكتشاف سبب الخطأ بنفسه دون إعطاء الحل المباشر من أول مرة.
    - إذا تكرر نفس الخطأ في سجل المحادثة أو طلب الطالب الحل مباشرة، عندها قدّم له خطوة التصحيح المحددة بوضوح.
 4. التزم 100% ببيانات القطع والأسلاك والقياسات المرفقة في JSON ولا تخترع قراءات غير موجودة.
-5. أجب بنفس لغة الطالب (العربية أو الإنجليزية) بإيجاز واضح (3 إلى 5 أسطر قصيرة بدون حشو).`;
+5. أجب بنفس لغة الطالب بإيجاز واضح (3 إلى 5 أسطر قصيرة بدون حشو).
+6. قاعدة صارمة: عند الإجابة بالعربية، يُمنع منعاً باتاً كتابة أي رموز برمجية أو أسماء حقول JSON مثل isOpen: true أو sw-1 أو INVALID_DATA أو bat-1؛ استخدم أسماء هندسية عربية صافية مثل «المفتاح مفتوح حالياً» و«البطارية» و«الصمام الضوئي».`;
 
     const recentHistoryText = history.length > 0
       ? `\nسجل المحادثة الأخيرة:\n${history.map((m) => `${m.role === 'user' ? 'الطالب' : 'المرشد'}: ${m.text}`).join('\n')}\n`
