@@ -660,3 +660,26 @@ test('V3177-UI-001: Laptop drawer height, collapse strip, gate input count selec
   assert.ok(idx.includes("askLiveAiTutor(promptText, 'agent')"));
   assert.ok(idx.includes('@media (min-width: 769px)'));
 });
+
+test('V3177-VERCEL-001: Vercel adapter api/tutor.js & vercel.json route requests and allow mamal-ai.vercel.app origin', async () => {
+  const fs = await import('node:fs');
+  const vcfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  assert.ok(vcfg.rewrites.some((r) => r.source === '/.netlify/functions/tutor' && r.destination === '/api/tutor'));
+
+  const { default: vercelHandler } = await import('../../api/tutor.js');
+  let capturedStatus = null;
+  let capturedHeaders = {};
+  let capturedBody = null;
+  const mockRes = {
+    setHeader(k, v) { capturedHeaders[k] = v; },
+    status(s) { capturedStatus = s; return this; },
+    send(b) { capturedBody = b; return this; },
+  };
+
+  await vercelHandler(
+    { method: 'OPTIONS', headers: { origin: 'https://mamal-ai.vercel.app' }, body: '' },
+    mockRes
+  );
+  assert.equal(capturedStatus, 204);
+  assert.equal(capturedHeaders['Access-Control-Allow-Origin'], 'https://mamal-ai.vercel.app');
+});

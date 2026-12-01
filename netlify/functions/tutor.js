@@ -15,6 +15,7 @@ const ipBuckets = new Map();
 const ALLOWED_ORIGIN_PATTERNS = [
   /^https:\/\/mamal-ai\.netlify\.app$/,
   /^https:\/\/[a-z0-9-]+--mamal-ai\.netlify\.app$/,
+  /^https:\/\/mamal-ai[a-z0-9-]*\.vercel\.app$/,
   /^http:\/\/localhost(:\d+)?$/,
   /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];
