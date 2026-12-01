@@ -257,7 +257,7 @@
     .chat-bubble.ai { background: rgba(255,129,44,0.12); border: 1px solid rgba(255,129,44,0.3); color: var(--text-primary); }
     .chat-bubble.user { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: var(--text-primary); align-self: flex-end; max-width: 90%; }
 
-    /* v3.1.7.8: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
+    /* v3.1.8: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
     @media (min-width: 769px) {
       .lab-side-drawer { width: 330px !important; max-width: min(340px, 34vw) !important; }
     }
@@ -532,20 +532,51 @@
         bottom: 0 !important;
         width: 100% !important;
         max-width: 100% !important;
-        height: 58dvh !important;
-        max-height: calc(100dvh - 110px) !important;
+        height: 72dvh;
+        max-height: 92dvh !important;
         border-inline: none !important;
         border-top: 2px solid var(--accent-orange) !important;
         border-radius: 16px 16px 0 0 !important;
         transform: translateY(110%) !important;
         z-index: 160 !important;
-        padding-top: 10px !important;
-        padding-bottom: 62px !important;
+        padding-top: 6px !important;
+        padding-bottom: 14px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        transition: transform 0.24s ease, height 0.18s ease;
       }
       .lab-side-drawer.open {
         transform: translateY(0) !important;
       }
-      .tutor-chat-feed { min-height: 120px !important; }
+      .lab-side-drawer.mobile-expanded {
+        height: 90dvh !important;
+      }
+      .tutor-mobile-grab-bar {
+        display: flex !important;
+        justify-content: center;
+        align-items: center;
+        padding: 4px 0 8px 0;
+        cursor: ns-resize;
+        touch-action: none;
+        flex-shrink: 0;
+      }
+      .tutor-mobile-grab-pill {
+        width: 46px;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 129, 44, 0.65);
+      }
+      #tutorDrawer .tutor-chat-feed {
+        flex: 1 1 auto !important;
+        min-height: 170px !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      .btn-expand-drawer-mobile {
+        display: inline-flex !important;
+      }
       .drawer-mobile-close {
         display: inline-flex !important;
       }
@@ -613,7 +644,7 @@
     }
     .mobile-sheet-backdrop.active { display: block; }
 
-    /* v3.1.7.8: Lock viewport scroll inside Lab view so header & collapse button NEVER shift on mobile drag */
+    /* v3.1.8: Lock viewport scroll inside Lab view so header & collapse button NEVER shift on mobile drag */
     html.lab-locked, body.lab-locked {
       height: 100dvh;
       max-height: 100dvh;
@@ -640,7 +671,7 @@
       }
     }
 
-    /* v3.1.7.8: Multisim-Style Digital Instrument & Oscilloscope Popups */
+    /* v3.1.8: Multisim-Style Digital Instrument & Oscilloscope Popups */
     .meter-lcd-screen {
       background: #07131C;
       border: 2px solid #1E3A5F;
@@ -746,7 +777,7 @@
     }
     .osc-step-btn:hover { border-color: var(--accent-orange); color: var(--accent-orange); }
 
-    /* v3.1.7.8: Canvas Floating Physics Alert Toast & Dual-Mode AI Agent UI */
+    /* v3.1.8: Canvas Floating Physics Alert Toast & Dual-Mode AI Agent UI */
     .canvas-alert-toast {
       position: absolute;
       top: 10px;
@@ -842,7 +873,7 @@
       gap: 8px;
     }
 
-    /* v3.1.7.8: Explicit toolbar collapse strip height so ▼ never hides on Laptop or Mobile */
+    /* v3.1.8: Explicit toolbar collapse strip height so ▼ never hides on Laptop or Mobile */
     .toolbar-collapse-strip {
       min-height: 22px !important;
       height: 22px !important;
@@ -851,7 +882,7 @@
       background: transparent;
     }
 
-    /* v3.1.7.8: Laptop-only drawer height fix (does NOT affect mobile <= 768px) */
+    /* v3.1.8: Laptop-only drawer height fix (does NOT affect mobile <= 768px) */
     @media (min-width: 769px) {
       #tutorDrawer.lab-side-drawer,
       #metersDrawer.lab-side-drawer {
@@ -871,7 +902,7 @@
       }
     }
 
-    /* v3.1.7.8: Preset Experiments Cards Grid */
+    /* v3.1.8: Preset Experiments Cards Grid */
     .exp-cards-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -908,6 +939,9 @@
       padding: 5px 8px;
       border-radius: 7px;
     }
+
+    .tutor-mobile-grab-bar { display: none; }
+    .btn-expand-drawer-mobile { display: none; }
   </style>
 </head>
 <body class="technical-grid-bg">
@@ -920,7 +954,7 @@
         <div class="brand-symbol">⚡</div>
         <div class="brand-text-title">
           <span data-i18n="brandName">معمل AI</span>
-          <span class="brand-badge">v3.1.7.8</span>
+          <span class="brand-badge">v3.1.8</span>
         </div>
       </a>
     </div>
@@ -1116,7 +1150,7 @@
               </div>
               <button type="button" class="float-drag-pill" id="floatBtnDrag" title="اسحب لتحريك القطعة">⠿ تحريك</button>
 
-              <!-- v3.1.7.8: Non-intrusive Auto-Restore Last Saved Session Banner -->
+              <!-- v3.1.8: Non-intrusive Auto-Restore Last Saved Session Banner -->
               <div class="restore-session-banner" id="restoreSessionBanner" role="status" aria-live="polite">
                 <span id="restoreSessionText">توجد جلسة سابقة محفوظة</span>
                 <button type="button" class="lab-cmd-btn snap-active" id="btnRestoreSession" style="min-height:26px; padding:3px 10px; font-size:11.5px;">استعادة</button>
@@ -1169,11 +1203,13 @@
 
             <!-- Drawer 2: Interactive Step-by-Step AI Tutor -->
             <aside class="lab-side-drawer" id="tutorDrawer" aria-label="المرشد الذكي التفاعلي">
+              <div class="tutor-mobile-grab-bar" id="tutorMobileDragHandle" title="اسحب لتغيير ارتفاع نافذة المرشد"><div class="tutor-mobile-grab-pill"></div></div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:6px; border-bottom:1px solid var(--color-border-default);">
                 <h2 style="font-size: 14px; font-weight: 800;" data-i18n="tutorDrawerTitle">المرشد الذكي (معمل AI)</h2>
                 <div style="display:flex; align-items:center; gap:6px;">
                   <span id="tutorModeBadge" style="font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(255,129,44,0.16); color: var(--accent-orange); border: 1px solid rgba(255,129,44,0.35);" data-i18n="tutorReady">جاهز للمساعدة</span>
                   <button type="button" class="header-mini-btn" id="btnClearTutorChat" title="مسح المحادثة" style="font-size:11px; padding:2px 7px;">🗑️</button>
+                  <button type="button" class="header-mini-btn btn-expand-drawer-mobile" id="btnExpandTutorMobile" title="توسيع / تصغير" style="font-size:12px; padding:2px 7px;">⤢</button>
                   <button type="button" class="header-mini-btn drawer-mobile-close" id="btnCloseTutorMobile">✕</button>
                 </div>
               </div>
@@ -1393,7 +1429,7 @@
     </div>
   </div>
 
-  <!-- v3.1.7.8: Multisim-Style Digital Meter Popup (Voltmeter / Ammeter / Ohmmeter) -->
+  <!-- v3.1.8: Multisim-Style Digital Meter Popup (Voltmeter / Ammeter / Ohmmeter) -->
   <div class="modal-overlay" id="meterPopupModal" role="dialog" aria-modal="true" aria-label="شاشة جهاز القياس الرقمي">
     <div class="smoky-glass-panel modal-card" style="max-width:410px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -1413,7 +1449,7 @@
     </div>
   </div>
 
-  <!-- v3.1.7.8: Multisim-Style Live Interactive Oscilloscope Popup -->
+  <!-- v3.1.8: Multisim-Style Live Interactive Oscilloscope Popup -->
   <div class="modal-overlay" id="oscPopupModal" role="dialog" aria-modal="true" aria-label="راسم الإشارة التفاعلي">
     <div class="smoky-glass-panel modal-card osc-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
@@ -1761,8 +1797,8 @@
       btn.addEventListener('click', () => {
         const tab = btn.getAttribute('data-exp-tab');
         document.querySelectorAll('.exp-tab-btn').forEach((b) => { b.classList.toggle('active', b === btn); b.setAttribute('aria-selected', String(b === btn)); });
-        document.getElementById('expGridElectricity').style.display = tab === 'electricity' ? 'flex' : 'none';
-        document.getElementById('expGridElectronics').style.display = tab === 'electronics' ? 'flex' : 'none';
+        document.getElementById('expGridElectricity').style.display = tab === 'electricity' ? 'grid' : 'none';
+        document.getElementById('expGridElectronics').style.display = tab === 'electronics' ? 'grid' : 'none';
       });
     });
 
@@ -2029,7 +2065,7 @@
       e.currentTarget.textContent = snapToGridEnabled ? (currentLang === 'ar' ? '⊞ شبكة' : '⊞ Grid') : (currentLang === 'ar' ? '⊞ حر' : '⊞ Free');
     });
 
-    // v3.1.7.8: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
+    // v3.1.8: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
     document.getElementById('circuitCanvas')?.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) {
@@ -2126,7 +2162,7 @@
       } else if (comp.kind === 'switch' || comp.kind === 'push_button') {
         comp.isOpen = !comp.isOpen; comp.name = formatComponentName(comp); labState.revision++; circuitDirty = true; render(); return;
       } else if (comp.kind === 'logic_input' || comp.kind === 'logic_probe' || comp.kind?.startsWith('gate_')) {
-        // v3.1.7.8: Dedicated Digital Component Settings Modal
+        // v3.1.8: Dedicated Digital Component Settings Modal
         editingCompId = comp.id;
         propModal.dataset.field = 'digital';
         if (numericRow) numericRow.style.display = 'none';
@@ -2388,7 +2424,7 @@
       const isVert = (comp.rotation || 0) % 180 === 90;
       pt.x = comp.position.x + 60; pt.y = comp.position.y - (isVert ? 28 : 8);
       const screenPt = pt.matrixTransform(ctm);
-      // v3.1.7.8: Hide floating bar if selected component is panned outside visible viewport
+      // v3.1.8: Hide floating bar if selected component is panned outside visible viewport
       const dragPill = document.getElementById('floatBtnDrag');
       if (
         screenPt.x < wrapRect.left - 30 ||
@@ -2479,7 +2515,7 @@
       if (labState.selectedComponentId) { removeComponent(labState, labState.selectedComponentId); selectedCompIds.clear(); render(); }
     });
 
-    // v3.1.7.8: Dedicated mobile/touch drag handle on floating bar
+    // v3.1.8: Dedicated mobile/touch drag handle on floating bar
     (() => {
       const handle = document.getElementById('floatBtnDrag');
       let handleDrag = null;
@@ -2825,7 +2861,7 @@
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('class', 'component-rect');
         if (isVertRot) {
-          // v3.1.7.8: Rotate bounding frame on 90°/270° so symbol never clips outside box
+          // v3.1.8: Rotate bounding frame on 90°/270° so symbol never clips outside box
           rect.setAttribute('x', '20');
           rect.setAttribute('y', '-20');
           rect.setAttribute('width', '80');
@@ -3019,7 +3055,7 @@
 
       const eg = document.getElementById('emptyCanvasGuide');
       if (eg) eg.style.opacity = labState.components.length === 0 ? '0.8' : '0';
-      // v3.1.7.8: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
+      // v3.1.8: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
       try {
         if (labState.components.length > 0) {
           hasPriorSessionOnBoot = false;
@@ -3504,7 +3540,7 @@
         question: questionText.trim(),
         history: tutorHistory.slice(-6),
         evidence: {
-          modelVersion: '3.1.7.8',
+          modelVersion: '3.1.8',
           status: sim.status,
           diagnostics: sim.diagnostics,
           measurements: sim.values,
@@ -3548,7 +3584,7 @@
       } catch (err) {
         if (activeTutorAbortController !== controller) return;
         const code = err?.name === 'AbortError' ? 'TIMEOUT' : (err?.message || 'NETWORK_ERROR');
-        // v3.1.7.8: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
+        // v3.1.8: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
         const errMsg = currentLang === 'ar'
           ? `تعذّر الاتصال بخدمة Gemini AI حالياً (${code}).
 تحقّق من تفعيل GEMINI_API_KEY لبيئة الإنتاج والمعاينة في إعدادات Vercel أو جرّب مجدداً بعد لحظة.`
@@ -3608,7 +3644,7 @@ Verify GEMINI_API_KEY is enabled for Production & Preview in Vercel settings, th
       localStorage.setItem('mamal_ai_feedback', JSON.stringify(items));
       const typeLabels = { suggestion: 'اقتراح ميزة جديدة', bug: 'الإبلاغ عن مشكلة', experiment: 'طلب تجربة هندسية' };
       const subj = encodeURIComponent(`[اقتراحات معمل AI] ${typeLabels[fbTypeVal] || fbTypeVal}`);
-      const body = encodeURIComponent(`النوع: ${typeLabels[fbTypeVal] || fbTypeVal}\nالإصدار: v3.1.7.8\n\nالرسالة:\n${fbMsgVal}`);
+      const body = encodeURIComponent(`النوع: ${typeLabels[fbTypeVal] || fbTypeVal}\nالإصدار: v3.1.8\n\nالرسالة:\n${fbMsgVal}`);
       const mailtoUrl = `mailto:omar.engineer.taiz@gmail.com?subject=${subj}&body=${body}`;
       window.location.href = mailtoUrl;
       if (msgEl) msgEl.value = '';
@@ -3679,7 +3715,7 @@ Verify GEMINI_API_KEY is enabled for Production & Preview in Vercel settings, th
     switchView(initialRoute, null);
 
     /* ==============================================================
-       v3.1.7.8: MULTISIM-STYLE INSTRUMENT & OSCILLOSCOPE POPUPS
+       v3.1.8: MULTISIM-STYLE INSTRUMENT & OSCILLOSCOPE POPUPS
        ============================================================== */
     let lastSimResult = null;
     let activeMeterPopupId = null;
@@ -3994,7 +4030,7 @@ Verify GEMINI_API_KEY is enabled for Production & Preview in Vercel settings, th
     window.addEventListener('pointerup', () => { oscScrubbing = false; });
 
     /* ==============================================================
-       v3.1.7.8: DUAL-MODE AI LAB AGENT (TUTOR + EXECUTOR WITH UNDO)
+       v3.1.8: DUAL-MODE AI LAB AGENT (TUTOR + EXECUTOR WITH UNDO)
        ============================================================== */
     let aiAssistantMode = 'tutor';
 
@@ -4173,7 +4209,7 @@ Verify GEMINI_API_KEY is enabled for Production & Preview in Vercel settings, th
     }
 
     /* ==============================================================
-       v3.1.7.8: 10 PRESET EXPERIMENTS RENDERER (5 ELEC + 5 ELECTRONICS)
+       v3.1.8: 10 PRESET EXPERIMENTS RENDERER (5 ELEC + 5 ELECTRONICS)
        ============================================================== */
     function loadPresetExperiment(expId) {
       const exp = PRESET_EXPERIMENTS.find((e) => e.id === expId);
@@ -4245,6 +4281,48 @@ Verify GEMINI_API_KEY is enabled for Production & Preview in Vercel settings, th
         hintEl.textContent = (currentLang === 'ar' ? GATE_HINTS[k].ar : GATE_HINTS[k].en) + extraXor;
       }
     });
+
+    /* ==============================================================
+       v3.1.8: MOBILE RESIZABLE / EXPANDABLE AI TUTOR DRAWER
+       ============================================================== */
+    (() => {
+      const drawer = document.getElementById('tutorDrawer');
+      const handle = document.getElementById('tutorMobileDragHandle');
+      const btnExp = document.getElementById('btnExpandTutorMobile');
+      if (!drawer) return;
+
+      btnExp?.addEventListener('click', () => {
+        drawer.style.height = '';
+        const exp = drawer.classList.toggle('mobile-expanded');
+        btnExp.textContent = exp ? '⤡' : '⤢';
+      });
+
+      let dragStartY = null;
+      let dragStartH = null;
+      handle?.addEventListener('pointerdown', (e) => {
+        dragStartY = e.clientY;
+        dragStartH = drawer.getBoundingClientRect().height;
+        drawer.style.transition = 'none';
+        try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      handle?.addEventListener('pointermove', (e) => {
+        if (dragStartY === null) return;
+        const delta = dragStartY - e.clientY;
+        const minH = Math.round(window.innerHeight * 0.42);
+        const maxH = Math.round(window.innerHeight * 0.92);
+        const nextH = Math.max(minH, Math.min(maxH, dragStartH + delta));
+        drawer.classList.remove('mobile-expanded');
+        drawer.style.height = `${nextH}px`;
+      });
+      const stopDrag = (e) => {
+        if (dragStartY === null) return;
+        dragStartY = null;
+        drawer.style.transition = '';
+        try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      handle?.addEventListener('pointerup', stopDrag);
+      handle?.addEventListener('pointercancel', stopDrag);
+    })();
   </script>
 </body>
 </html>

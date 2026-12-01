@@ -306,7 +306,7 @@ test('V317-UI-001: index.html includes v3.1.7 UX & board stability upgrades', as
   assert.ok(html.includes('function clampViewBox()'));
   assert.ok(html.includes('commitGroupMove(labState, dragContext.groupStarts)'));
   assert.ok(html.includes('const isVertRot = ((comp.rotation || 0) % 180) === 90;'));
-  assert.ok(html.includes('v3.1.7'));
+  assert.ok(html.includes('v3.1.8'));
 });
 
 
@@ -362,7 +362,7 @@ test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill belo
   assert.equal(html.includes('الوضع المحلي'), false);
   assert.equal(html.includes('شبيهة بـ Multisim'), false);
   assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
-  assert.ok(html.includes('v3.1.7.8'));
+  assert.ok(html.includes('v3.1.8'));
 });
 
 
@@ -741,4 +741,13 @@ test('V3178-VERCEL-001: vercel.json blocks internal paths and index.html removes
   const idx = fs.readFileSync('index.html', 'utf8');
   assert.equal(idx.includes('في إعدادات Netlify'), false);
   assert.ok(idx.includes('[اقتراحات معمل AI]'));
+});
+
+test('V318-UI-001: Experiments tabs switch using grid layout and mobile tutor drawer is resizable/expandable', async () => {
+  const fs = await import('node:fs');
+  const idx = fs.readFileSync('index.html', 'utf8');
+  assert.ok(idx.includes("tab === 'electricity' ? 'grid' : 'none'"));
+  assert.ok(idx.includes("tab === 'electronics' ? 'grid' : 'none'"));
+  assert.ok(idx.includes('id="tutorMobileDragHandle"'));
+  assert.ok(idx.includes('id="btnExpandTutorMobile"'));
 });

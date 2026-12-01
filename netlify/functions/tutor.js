@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.7.8 - Hardened Netlify Serverless Function for Gemini AI Tutor
+ * Mamal AI v3.1.8 - Hardened Netlify Serverless Function for Gemini AI Tutor
  * Uses x-goog-api-key header, maxOutputTokens: mode === 'agent' ? 2048 : 1024, Socratic guidance,
  * strict Origin/Referer CORS allowlist, 24KB payload cap, per-IP rate limiting, and 12s timeout.
  */
