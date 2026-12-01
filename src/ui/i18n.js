@@ -70,7 +70,7 @@ export const TRANSLATIONS = {
     // Experiments (Clean empty tabs ready for verified textbook labs)
     expBadge: 'دليل التجارب التعليمية',
     expTitle: 'التجارب الهندسية الجاهزة',
-    expSubtitle: 'جاري تجهيز التجارب الموثّقة من المراجع الهندسية المعتمدة ضمن قسمي الكهرباء والإلكترونيات.',
+    expSubtitle: '10 تجارب هندسية تفاعلية جاهزة للتشغيل الفوري ضمن قسمي الكهرباء والإلكترونيات والرقميات.',
     tabElectricity: '⚡ تجارب الكهرباء',
     tabElectronics: '🔌 تجارب الإلكترونيات',
     expEmptyTitle: 'قريباً — تجارب موثّقة من المراجع الهندسية',
@@ -235,7 +235,7 @@ export const TRANSLATIONS = {
 
     expBadge: 'Educational Lab Catalog',
     expTitle: 'Ready Engineering Labs',
-    expSubtitle: 'Verified textbook experiments are being curated under Electricity and Electronics.',
+    expSubtitle: '10 ready-to-run interactive engineering labs across Electricity, Electronics, and Digital Logic.',
     tabElectricity: '⚡ Electricity Labs',
     tabElectronics: '🔌 Electronics Labs',
     expEmptyTitle: 'Coming Soon — Verified Textbook Experiments',

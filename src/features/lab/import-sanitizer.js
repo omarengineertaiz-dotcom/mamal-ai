@@ -1,15 +1,17 @@
 /**
- * Mamal AI v3.1.6 - Circuit Import Validator & Sanitizer
- * Protects against XSS / SVG injection when loading external .mamal or .json files.
+ * Mamal AI v3.1.7.8 - Circuit Import Validator & Sanitizer
+ * Protects against XSS / SVG injection when loading external .mamal or .json files
+ * while preserving all v3.1.7.x instruments, protection devices, and multi-input gates.
  */
 
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const SAFE_ID_RE = /^[a-zA-Z0-9_.-]{1,64}$/;
 
 export const ALLOWED_COMPONENT_KINDS = new Set([
-  'dc_source', 'ac_source', 'current_source', 'ground',
-  'resistor', 'potentiometer', 'capacitor', 'inductor', 'switch',
-  'led', 'diode', 'lamp',
+  'dc_source', 'ac_source', 'current_source', 'vcc_5v', 'ground',
+  'resistor', 'potentiometer', 'capacitor', 'inductor', 'switch', 'push_button', 'junction',
+  'led', 'diode', 'zener', 'fuse', 'lamp',
+  'voltmeter', 'ammeter', 'ohmmeter', 'oscilloscope',
   'logic_input', 'logic_probe',
   'gate_and', 'gate_or', 'gate_not', 'gate_nand', 'gate_nor', 'gate_xor', 'gate_xnor',
 ]);
@@ -78,7 +80,7 @@ export function validateAndSanitizeCircuitPayload(parsed) {
     if (seenCompIds.has(id)) continue;
     seenCompIds.add(id);
 
-    const rawPorts = Array.isArray(raw.ports) ? raw.ports.slice(0, 4) : [];
+    const rawPorts = Array.isArray(raw.ports) ? raw.ports.slice(0, 6) : [];
     const ports = [];
     for (let pIdx = 0; pIdx < rawPorts.length; pIdx++) {
       const rp = rawPorts[pIdx];
@@ -88,6 +90,7 @@ export function validateAndSanitizeCircuitPayload(parsed) {
       validPortIds.add(pid);
       ports.push({
         id: pid,
+        componentId: id,
         role: sanitizeLabel(rp.role, `p${pIdx}`),
         label: sanitizeLabel(rp.label, String(pIdx + 1)).slice(0, 8),
       });
@@ -110,18 +113,28 @@ export function validateAndSanitizeCircuitPayload(parsed) {
       ports,
     };
 
+    if (typeof raw.refDesignator === 'string' && raw.refDesignator.trim()) {
+      comp.refDesignator = sanitizeLabel(raw.refDesignator, '').slice(0, 16);
+    }
     if (parseStrictBoolean(raw.isVariable)) comp.isVariable = true;
     if (raw.voltageV !== undefined) comp.voltageV = sanitizeFiniteNumber(raw.voltageV, 5, 0, 10000);
     if (raw.frequencyHz !== undefined) comp.frequencyHz = sanitizeFiniteNumber(raw.frequencyHz, 50, 0.1, 1e9);
+    if (raw.phaseDeg !== undefined) comp.phaseDeg = sanitizeFiniteNumber(raw.phaseDeg, 0, -360, 360);
     if (raw.resistanceOhms !== undefined) comp.resistanceOhms = sanitizeFiniteNumber(raw.resistanceOhms, 330, 0.01, 1e9);
     if (raw.capacitanceF !== undefined) comp.capacitanceF = sanitizeFiniteNumber(raw.capacitanceF, 1e-4, 1e-12, 100);
+    if (raw.capacitanceUf !== undefined) comp.capacitanceUf = sanitizeFiniteNumber(raw.capacitanceUf, 100, 0.001, 1e6);
     if (raw.inductanceH !== undefined) comp.inductanceH = sanitizeFiniteNumber(raw.inductanceH, 1e-2, 1e-9, 1000);
+    if (raw.inductanceMh !== undefined) comp.inductanceMh = sanitizeFiniteNumber(raw.inductanceMh, 10, 0.001, 1e6);
     if (raw.currentA !== undefined) comp.currentA = sanitizeFiniteNumber(raw.currentA, 0.02, 0, 1000);
     if (raw.forwardVoltageV !== undefined) comp.forwardVoltageV = sanitizeFiniteNumber(raw.forwardVoltageV, 2.0, 0.1, 20);
+    if (raw.zenerVoltageV !== undefined) comp.zenerVoltageV = sanitizeFiniteNumber(raw.zenerVoltageV, 5.1, 1.0, 200);
     if (raw.maxCurrentA !== undefined) comp.maxCurrentA = sanitizeFiniteNumber(raw.maxCurrentA, 0.02, 0.001, 10);
     if (raw.isOpen !== undefined) comp.isOpen = parseStrictBoolean(raw.isOpen);
     if (raw.logicValue !== undefined) comp.logicValue = parseStrictBoolean(raw.logicValue) ? 1 : 0;
+    if (raw.meterMode === 'AC' || raw.meterMode === 'DC') comp.meterMode = raw.meterMode;
+    if (raw.inputCount !== undefined) comp.inputCount = Math.round(sanitizeFiniteNumber(raw.inputCount, 2, 1, 4));
     if (raw.kind === 'led') comp.ledColor = sanitizeHexColor(raw.ledColor, '#FF4D4F');
+    if (raw.kind === 'logic_probe') comp.probeColor = sanitizeHexColor(raw.probeColor, '#22C55E');
 
     components.push(comp);
   }

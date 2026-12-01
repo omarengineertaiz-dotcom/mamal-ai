@@ -3,6 +3,34 @@
     {
       "source": "/.netlify/functions/tutor",
       "destination": "/api/tutor"
+    },
+    {
+      "source": "/docs/:path*",
+      "destination": "/api/notfound"
+    },
+    {
+      "source": "/tests/:path*",
+      "destination": "/api/notfound"
+    },
+    {
+      "source": "/netlify/:path*",
+      "destination": "/api/notfound"
+    },
+    {
+      "source": "/README.md",
+      "destination": "/api/notfound"
+    },
+    {
+      "source": "/package.json",
+      "destination": "/api/notfound"
+    },
+    {
+      "source": "/package-lock.json",
+      "destination": "/api/notfound"
+    },
+    {
+      "source": "/netlify.toml",
+      "destination": "/api/notfound"
     }
   ]
 }

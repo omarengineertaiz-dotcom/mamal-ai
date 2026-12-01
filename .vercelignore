@@ -1,0 +1,6 @@
+docs/
+tests/
+scripts/
+README.md
+netlify.toml
+*.zip

@@ -1,6 +1,6 @@
 /**
- * Mamal AI v3.1.7.6 - Hardened Netlify Serverless Function for Gemini AI Tutor
- * Uses x-goog-api-key header, maxOutputTokens: mode === 'agent' ? 1400 : 1024, Socratic guidance,
+ * Mamal AI v3.1.7.8 - Hardened Netlify Serverless Function for Gemini AI Tutor
+ * Uses x-goog-api-key header, maxOutputTokens: mode === 'agent' ? 2048 : 1024, Socratic guidance,
  * strict Origin/Referer CORS allowlist, 24KB payload cap, per-IP rate limiting, and 12s timeout.
  */
 
@@ -15,28 +15,38 @@ const ipBuckets = new Map();
 const ALLOWED_ORIGIN_PATTERNS = [
   /^https:\/\/mamal-ai\.netlify\.app$/,
   /^https:\/\/[a-z0-9-]+--mamal-ai\.netlify\.app$/,
-  /^https:\/\/mamal-ai[a-z0-9-]*\.vercel\.app$/,
+  /^https:\/\/mamal-ai\.vercel\.app$/,
+  /^https:\/\/mamal-ai-[a-z0-9-]+-omarengineertaiz-dotcoms-projects\.vercel\.app$/,
   /^http:\/\/localhost(:\d+)?$/,
   /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];
 
 // Note: In-memory per-IP rate limiting protects warm instances; for multi-region scale, back with Redis/Upstash.
+function isOriginAllowed(candidateOrigin) {
+  if (!candidateOrigin) return false;
+  if (ALLOWED_ORIGIN_PATTERNS.some((re) => re.test(candidateOrigin))) return true;
+  const vercelUrl = (process.env.VERCEL_URL || '').trim();
+  if (vercelUrl && candidateOrigin === `https://${vercelUrl}`) return true;
+  return false;
+}
+
 function resolveAllowedOrigin(event) {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   if (origin) {
-    return ALLOWED_ORIGIN_PATTERNS.some((re) => re.test(origin)) ? origin : null;
+    return isOriginAllowed(origin) ? origin : null;
   }
   const referer = event.headers?.referer || event.headers?.Referer || '';
   if (referer) {
     try {
       const refOrigin = new URL(referer).origin;
-      return ALLOWED_ORIGIN_PATTERNS.some((re) => re.test(refOrigin)) ? refOrigin : null;
+      return isOriginAllowed(refOrigin) ? refOrigin : null;
     } catch (_e) {
       return null;
     }
   }
-  if (process.env.NETLIFY === 'true') return null;
-  return 'https://mamal-ai.netlify.app';
+  // Reject missing Origin/Referer in cloud production/preview environments (Vercel or Netlify)
+  if (process.env.NETLIFY === 'true' || process.env.VERCEL === '1') return null;
+  return 'https://mamal-ai.vercel.app';
 }
 
 function checkRateLimit(ip) {
@@ -69,18 +79,23 @@ const ALLOWED_ACTION_TYPES = new Set([
 export function parseAgentActions(rawText) {
   if (typeof rawText !== 'string') return { cleanMessage: '', actions: [] };
   const match = rawText.match(/```actions\s*([\s\S]*?)```/i);
-  if (!match) return { cleanMessage: rawText.trim(), actions: [] };
   let actions = [];
-  try {
-    const parsed = JSON.parse(match[1].trim());
-    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.actions) ? parsed.actions : []);
-    actions = list
-      .filter((a) => a && typeof a === 'object' && ALLOWED_ACTION_TYPES.has(a.type))
-      .slice(0, 30);
-  } catch (_e) {
-    actions = [];
+  if (match) {
+    try {
+      const parsed = JSON.parse(match[1].trim());
+      const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.actions) ? parsed.actions : []);
+      actions = list
+        .filter((a) => a && typeof a === 'object' && ALLOWED_ACTION_TYPES.has(a.type))
+        .slice(0, 30);
+    } catch (_e) {
+      actions = [];
+    }
   }
-  const cleanMessage = rawText.replace(/```actions\s*[\s\S]*?```/gi, '').trim();
+  // Strip both complete and truncated/unclosed ```actions blocks so raw JSON never leaks to chat
+  const cleanMessage = rawText
+    .replace(/```actions\s*[\s\S]*?```/gi, '')
+    .replace(/```actions[\s\S]*$/gi, '')
+    .trim();
   return { cleanMessage, actions };
 }
 
@@ -113,11 +128,19 @@ export async function handler(event) {
     return { statusCode: 413, headers, body: JSON.stringify({ error: 'PAYLOAD_TOO_LARGE', fallback: true }) };
   }
 
-  const clientIp = (
-    event.headers?.['x-nf-client-connection-ip'] ||
-    event.headers?.['x-forwarded-for']?.split(',')[0]?.trim() ||
-    'unknown'
-  );
+  const h = event.headers || {};
+  const clientIp = process.env.VERCEL === '1'
+    ? (
+        h['x-vercel-forwarded-for']?.split(',')[0]?.trim() ||
+        h['x-real-ip']?.trim() ||
+        h['x-forwarded-for']?.split(',')[0]?.trim() ||
+        'unknown'
+      )
+    : (
+        (process.env.NETLIFY === 'true' ? h['x-nf-client-connection-ip'] : null) ||
+        h['x-forwarded-for']?.split(',')[0]?.trim() ||
+        'unknown'
+      );
   if (!checkRateLimit(clientIp)) {
     return { statusCode: 429, headers, body: JSON.stringify({ error: 'RATE_LIMITED', fallback: true }) };
   }

@@ -224,7 +224,7 @@ test('V316-UI-001: index.html includes Flip 180 button, Netlify Form, and empty-
   const fs = await import('node:fs');
   const html = fs.readFileSync('index.html', 'utf8');
   assert.ok(html.includes('id="floatBtnFlip"'));
-  assert.ok(html.includes('data-netlify="true"'));
+  assert.ok(html.includes('id="feedbackForm"'));
   assert.ok(html.includes('id="emptyCanvasGuide"'));
   assert.match(html, /v3\.1\.[6-9]/);
 });
@@ -362,7 +362,7 @@ test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill belo
   assert.equal(html.includes('الوضع المحلي'), false);
   assert.equal(html.includes('شبيهة بـ Multisim'), false);
   assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
-  assert.ok(html.includes('v3.1.7.7'));
+  assert.ok(html.includes('v3.1.7.8'));
 });
 
 
@@ -682,4 +682,63 @@ test('V3177-VERCEL-001: Vercel adapter api/tutor.js & vercel.json route requests
   );
   assert.equal(capturedStatus, 204);
   assert.equal(capturedHeaders['Access-Control-Allow-Origin'], 'https://mamal-ai.vercel.app');
+});
+
+test('V3178-SANITIZER-001: validateAndSanitizeCircuitPayload preserves all 10 preset experiments and new component props', async () => {
+  const { validateAndSanitizeCircuitPayload } = await import('../../src/features/lab/import-sanitizer.js');
+  const { PRESET_EXPERIMENTS } = await import('../../src/features/lab/experiments-catalog.js');
+  for (const exp of PRESET_EXPERIMENTS) {
+    const clean = validateAndSanitizeCircuitPayload({ name: exp.titleAr, components: exp.components, wires: exp.wires });
+    assert.equal(clean.components.length, exp.components.length, `Lost components in ${exp.id}`);
+    assert.equal(clean.wires.length, exp.wires.length, `Lost wires in ${exp.id}`);
+  }
+  const acProbe = validateAndSanitizeCircuitPayload({
+    name: 'Test Props',
+    components: [
+      { id: 'ac1', refDesignator: 'AC1', kind: 'ac_source', name: 'AC1', voltageV: 12, frequencyHz: 60, phaseDeg: 45, position: { x: 100, y: 100 }, ports: [{ id: 'p1', label: '+' }, { id: 'p2', label: '-' }] },
+      { id: 'prb1', refDesignator: 'PRB1', kind: 'logic_probe', name: 'PRB1', probeColor: '#38BDF8', position: { x: 200, y: 100 }, ports: [{ id: 'p3', label: 'IN' }] },
+      { id: 'g4', refDesignator: 'U1', kind: 'gate_and', name: 'AND4', inputCount: 4, position: { x: 300, y: 100 }, ports: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }, { id: 'y' }] },
+    ],
+    wires: [],
+  });
+  assert.equal(acProbe.components[0].phaseDeg, 45);
+  assert.equal(acProbe.components[1].probeColor, '#38BDF8');
+  assert.equal(acProbe.components[2].ports.length, 5);
+  assert.equal(acProbe.components[2].inputCount, 4);
+});
+
+test('V3178-SECURITY-001: Vercel tutor handler blocks missing Origin/Referer and foreign mamal-ai-*.vercel.app origins', async () => {
+  const { handler } = await import('../../netlify/functions/tutor.js');
+  const prevVercel = process.env.VERCEL;
+  process.env.VERCEL = '1';
+  try {
+    const rNoOrigin = await handler({ httpMethod: 'POST', headers: {}, body: '{}' });
+    assert.equal(rNoOrigin.statusCode, 403);
+    const rForeign = await handler({ httpMethod: 'POST', headers: { origin: 'https://mamal-ai-attacker.vercel.app' }, body: '{}' });
+    assert.equal(rForeign.statusCode, 403);
+    const rOwn = await handler({ httpMethod: 'OPTIONS', headers: { origin: 'https://mamal-ai.vercel.app' }, body: '' });
+    assert.equal(rOwn.statusCode, 204);
+  } finally {
+    if (prevVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = prevVercel;
+  }
+});
+
+test('V3178-AGENT-001: parseAgentActions strips truncated/unclosed actions blocks so raw JSON never leaks', async () => {
+  const { parseAgentActions } = await import('../../netlify/functions/tutor.js');
+  const truncated = 'تم تحديث الدائرة بنجاح.\n```actions\n{"actions":[{"type":"ADD_COMPONENT","code":"LED"';
+  const res = parseAgentActions(truncated);
+  assert.equal(res.cleanMessage, 'تم تحديث الدائرة بنجاح.');
+  assert.equal(res.actions.length, 0);
+});
+
+test('V3178-VERCEL-001: vercel.json blocks internal paths and index.html removes Netlify error text', async () => {
+  const fs = await import('node:fs');
+  const vcfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  assert.ok(vcfg.rewrites.some((r) => r.source === '/docs/:path*' && r.destination === '/api/notfound'));
+  assert.ok(vcfg.rewrites.some((r) => r.source === '/tests/:path*' && r.destination === '/api/notfound'));
+  assert.ok(vcfg.rewrites.some((r) => r.source === '/package.json' && r.destination === '/api/notfound'));
+  const idx = fs.readFileSync('index.html', 'utf8');
+  assert.equal(idx.includes('في إعدادات Netlify'), false);
+  assert.ok(idx.includes('[اقتراحات معمل AI]'));
 });

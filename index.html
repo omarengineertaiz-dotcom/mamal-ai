@@ -257,7 +257,7 @@
     .chat-bubble.ai { background: rgba(255,129,44,0.12); border: 1px solid rgba(255,129,44,0.3); color: var(--text-primary); }
     .chat-bubble.user { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); color: var(--text-primary); align-self: flex-end; max-width: 90%; }
 
-    /* v3.1.7.7: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
+    /* v3.1.7.8: Narrow AI/Meters drawer on desktop + Auto-restore banner + Workspace bounds */
     @media (min-width: 769px) {
       .lab-side-drawer { width: 330px !important; max-width: min(340px, 34vw) !important; }
     }
@@ -613,7 +613,7 @@
     }
     .mobile-sheet-backdrop.active { display: block; }
 
-    /* v3.1.7.7: Lock viewport scroll inside Lab view so header & collapse button NEVER shift on mobile drag */
+    /* v3.1.7.8: Lock viewport scroll inside Lab view so header & collapse button NEVER shift on mobile drag */
     html.lab-locked, body.lab-locked {
       height: 100dvh;
       max-height: 100dvh;
@@ -640,7 +640,7 @@
       }
     }
 
-    /* v3.1.7.7: Multisim-Style Digital Instrument & Oscilloscope Popups */
+    /* v3.1.7.8: Multisim-Style Digital Instrument & Oscilloscope Popups */
     .meter-lcd-screen {
       background: #07131C;
       border: 2px solid #1E3A5F;
@@ -746,7 +746,7 @@
     }
     .osc-step-btn:hover { border-color: var(--accent-orange); color: var(--accent-orange); }
 
-    /* v3.1.7.7: Canvas Floating Physics Alert Toast & Dual-Mode AI Agent UI */
+    /* v3.1.7.8: Canvas Floating Physics Alert Toast & Dual-Mode AI Agent UI */
     .canvas-alert-toast {
       position: absolute;
       top: 10px;
@@ -842,7 +842,7 @@
       gap: 8px;
     }
 
-    /* v3.1.7.7: Explicit toolbar collapse strip height so ▼ never hides on Laptop or Mobile */
+    /* v3.1.7.8: Explicit toolbar collapse strip height so ▼ never hides on Laptop or Mobile */
     .toolbar-collapse-strip {
       min-height: 22px !important;
       height: 22px !important;
@@ -851,7 +851,7 @@
       background: transparent;
     }
 
-    /* v3.1.7.7: Laptop-only drawer height fix (does NOT affect mobile <= 768px) */
+    /* v3.1.7.8: Laptop-only drawer height fix (does NOT affect mobile <= 768px) */
     @media (min-width: 769px) {
       #tutorDrawer.lab-side-drawer,
       #metersDrawer.lab-side-drawer {
@@ -871,7 +871,7 @@
       }
     }
 
-    /* v3.1.7.7: Preset Experiments Cards Grid */
+    /* v3.1.7.8: Preset Experiments Cards Grid */
     .exp-cards-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -920,7 +920,7 @@
         <div class="brand-symbol">⚡</div>
         <div class="brand-text-title">
           <span data-i18n="brandName">معمل AI</span>
-          <span class="brand-badge">v3.1.7.7</span>
+          <span class="brand-badge">v3.1.7.8</span>
         </div>
       </a>
     </div>
@@ -1018,7 +1018,7 @@
             <div class="section-header" style="text-align: start;">
               <span class="status-badge status-badge-orange" style="margin-bottom: 8px;" data-i18n="expBadge">دليل التجارب التعليمية</span>
               <h2 data-i18n="expTitle">التجارب الهندسية الجاهزة</h2>
-              <p data-i18n="expSubtitle">جاري تجهيز التجارب الموثّقة من المراجع الهندسية المعتمدة ضمن قسمي الكهرباء والإلكترونيات.</p>
+              <p data-i18n="expSubtitle">10 تجارب هندسية تفاعلية جاهزة للتشغيل الفوري ضمن قسمي الكهرباء والإلكترونيات والرقميات.</p>
             </div>
 
             <div class="exp-tabs" role="tablist">
@@ -1116,7 +1116,7 @@
               </div>
               <button type="button" class="float-drag-pill" id="floatBtnDrag" title="اسحب لتحريك القطعة">⠿ تحريك</button>
 
-              <!-- v3.1.7.7: Non-intrusive Auto-Restore Last Saved Session Banner -->
+              <!-- v3.1.7.8: Non-intrusive Auto-Restore Last Saved Session Banner -->
               <div class="restore-session-banner" id="restoreSessionBanner" role="status" aria-live="polite">
                 <span id="restoreSessionText">توجد جلسة سابقة محفوظة</span>
                 <button type="button" class="lab-cmd-btn snap-active" id="btnRestoreSession" style="min-height:26px; padding:3px 10px; font-size:11.5px;">استعادة</button>
@@ -1393,7 +1393,7 @@
     </div>
   </div>
 
-  <!-- v3.1.7.7: Multisim-Style Digital Meter Popup (Voltmeter / Ammeter / Ohmmeter) -->
+  <!-- v3.1.7.8: Multisim-Style Digital Meter Popup (Voltmeter / Ammeter / Ohmmeter) -->
   <div class="modal-overlay" id="meterPopupModal" role="dialog" aria-modal="true" aria-label="شاشة جهاز القياس الرقمي">
     <div class="smoky-glass-panel modal-card" style="max-width:410px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -1413,7 +1413,7 @@
     </div>
   </div>
 
-  <!-- v3.1.7.7: Multisim-Style Live Interactive Oscilloscope Popup -->
+  <!-- v3.1.7.8: Multisim-Style Live Interactive Oscilloscope Popup -->
   <div class="modal-overlay" id="oscPopupModal" role="dialog" aria-modal="true" aria-label="راسم الإشارة التفاعلي">
     <div class="smoky-glass-panel modal-card osc-modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
@@ -1488,7 +1488,7 @@
         <h3 style="font-size:16px; color:var(--accent-orange);" data-i18n="fbModalTitle">💬 اقتراح أو ملاحظة لتطوير معمل AI</h3>
         <button type="button" id="btnCloseFeedback" class="header-mini-btn">✕</button>
       </div>
-      <form id="feedbackForm" name="mamal-feedback" method="POST" data-netlify="true" style="display:flex; flex-direction:column; gap:10px;">
+      <form id="feedbackForm" style="display:flex; flex-direction:column; gap:10px;">
         <input type="hidden" name="form-name" value="mamal-feedback" />
         <select id="fbType" class="styled-input">
           <option value="suggestion" data-i18n="fbOptSug">اقتراح ميزة جديدة</option>
@@ -2029,7 +2029,7 @@
       e.currentTarget.textContent = snapToGridEnabled ? (currentLang === 'ar' ? '⊞ شبكة' : '⊞ Grid') : (currentLang === 'ar' ? '⊞ حر' : '⊞ Free');
     });
 
-    // v3.1.7.7: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
+    // v3.1.7.8: Touchpad two-finger scroll pans smoothly; Ctrl/Meta+Wheel (pinch-to-zoom) zooms
     document.getElementById('circuitCanvas')?.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) {
@@ -2126,7 +2126,7 @@
       } else if (comp.kind === 'switch' || comp.kind === 'push_button') {
         comp.isOpen = !comp.isOpen; comp.name = formatComponentName(comp); labState.revision++; circuitDirty = true; render(); return;
       } else if (comp.kind === 'logic_input' || comp.kind === 'logic_probe' || comp.kind?.startsWith('gate_')) {
-        // v3.1.7.7: Dedicated Digital Component Settings Modal
+        // v3.1.7.8: Dedicated Digital Component Settings Modal
         editingCompId = comp.id;
         propModal.dataset.field = 'digital';
         if (numericRow) numericRow.style.display = 'none';
@@ -2388,7 +2388,7 @@
       const isVert = (comp.rotation || 0) % 180 === 90;
       pt.x = comp.position.x + 60; pt.y = comp.position.y - (isVert ? 28 : 8);
       const screenPt = pt.matrixTransform(ctm);
-      // v3.1.7.7: Hide floating bar if selected component is panned outside visible viewport
+      // v3.1.7.8: Hide floating bar if selected component is panned outside visible viewport
       const dragPill = document.getElementById('floatBtnDrag');
       if (
         screenPt.x < wrapRect.left - 30 ||
@@ -2479,7 +2479,7 @@
       if (labState.selectedComponentId) { removeComponent(labState, labState.selectedComponentId); selectedCompIds.clear(); render(); }
     });
 
-    // v3.1.7.7: Dedicated mobile/touch drag handle on floating bar
+    // v3.1.7.8: Dedicated mobile/touch drag handle on floating bar
     (() => {
       const handle = document.getElementById('floatBtnDrag');
       let handleDrag = null;
@@ -2825,7 +2825,7 @@
         const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
         rect.setAttribute('class', 'component-rect');
         if (isVertRot) {
-          // v3.1.7.7: Rotate bounding frame on 90°/270° so symbol never clips outside box
+          // v3.1.7.8: Rotate bounding frame on 90°/270° so symbol never clips outside box
           rect.setAttribute('x', '20');
           rect.setAttribute('y', '-20');
           rect.setAttribute('width', '80');
@@ -3019,7 +3019,7 @@
 
       const eg = document.getElementById('emptyCanvasGuide');
       if (eg) eg.style.opacity = labState.components.length === 0 ? '0.8' : '0';
-      // v3.1.7.7: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
+      // v3.1.7.8: Auto-save non-empty circuits & offer 1-click restore when opening an empty lab
       try {
         if (labState.components.length > 0) {
           hasPriorSessionOnBoot = false;
@@ -3504,7 +3504,7 @@
         question: questionText.trim(),
         history: tutorHistory.slice(-6),
         evidence: {
-          modelVersion: '3.1.7.6',
+          modelVersion: '3.1.7.8',
           status: sim.status,
           diagnostics: sim.diagnostics,
           measurements: sim.values,
@@ -3548,12 +3548,12 @@
       } catch (err) {
         if (activeTutorAbortController !== controller) return;
         const code = err?.name === 'AbortError' ? 'TIMEOUT' : (err?.message || 'NETWORK_ERROR');
-        // v3.1.7.7: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
+        // v3.1.7.8: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
         const errMsg = currentLang === 'ar'
           ? `تعذّر الاتصال بخدمة Gemini AI حالياً (${code}).
-تحقّق من تفعيل GEMINI_API_KEY لبيئة الإنتاج والمعاينة في إعدادات Netlify أو جرّب مجدداً بعد لحظة.`
+تحقّق من تفعيل GEMINI_API_KEY لبيئة الإنتاج والمعاينة في إعدادات Vercel أو جرّب مجدداً بعد لحظة.`
           : `Could not reach Gemini AI right now (${code}).
-Verify GEMINI_API_KEY is enabled for Production & Deploy Previews in Netlify, then try again.`;
+Verify GEMINI_API_KEY is enabled for Production & Preview in Vercel settings, then try again.`;
         appendChatBubble('ai', errMsg);
         if (modeBadge) {
           modeBadge.textContent = currentLang === 'ar' ? `🔴 غير متصل (${code.slice(0, 18)})` : `🔴 Offline (${code.slice(0, 18)})`;
@@ -3606,15 +3606,18 @@ Verify GEMINI_API_KEY is enabled for Production & Deploy Previews in Netlify, th
       const items = JSON.parse(localStorage.getItem('mamal_ai_feedback') || '[]');
       items.push({ type: fbTypeVal, message: fbMsgVal, date: new Date().toISOString() });
       localStorage.setItem('mamal_ai_feedback', JSON.stringify(items));
-      fetch('/', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ 'form-name': 'mamal-feedback', type: fbTypeVal, message: fbMsgVal }).toString(),
-      }).catch(() => {});
+      const typeLabels = { suggestion: 'اقتراح ميزة جديدة', bug: 'الإبلاغ عن مشكلة', experiment: 'طلب تجربة هندسية' };
+      const subj = encodeURIComponent(`[اقتراحات معمل AI] ${typeLabels[fbTypeVal] || fbTypeVal}`);
+      const body = encodeURIComponent(`النوع: ${typeLabels[fbTypeVal] || fbTypeVal}\nالإصدار: v3.1.7.8\n\nالرسالة:\n${fbMsgVal}`);
+      const mailtoUrl = `mailto:omar.engineer.taiz@gmail.com?subject=${subj}&body=${body}`;
+      window.location.href = mailtoUrl;
       if (msgEl) msgEl.value = '';
       if (statusEl) {
-        statusEl.textContent = t('fbSaved'); statusEl.style.display = 'block';
-        setTimeout(() => { statusEl.style.display = 'none'; fbModal?.classList.remove('open'); }, 1500);
+        statusEl.textContent = currentLang === 'en'
+          ? 'Opening your email app to send to Mamal AI Suggestions...'
+          : 'تم فتح تطبيق البريد لإرسال ملاحظتك مباشرة إلى صندوق اقتراحات معمل AI.';
+        statusEl.style.display = 'block';
+        setTimeout(() => { statusEl.style.display = 'none'; fbModal?.classList.remove('open'); }, 2200);
       }
     });
 
@@ -3676,7 +3679,7 @@ Verify GEMINI_API_KEY is enabled for Production & Deploy Previews in Netlify, th
     switchView(initialRoute, null);
 
     /* ==============================================================
-       v3.1.7.7: MULTISIM-STYLE INSTRUMENT & OSCILLOSCOPE POPUPS
+       v3.1.7.8: MULTISIM-STYLE INSTRUMENT & OSCILLOSCOPE POPUPS
        ============================================================== */
     let lastSimResult = null;
     let activeMeterPopupId = null;
@@ -3991,7 +3994,7 @@ Verify GEMINI_API_KEY is enabled for Production & Deploy Previews in Netlify, th
     window.addEventListener('pointerup', () => { oscScrubbing = false; });
 
     /* ==============================================================
-       v3.1.7.7: DUAL-MODE AI LAB AGENT (TUTOR + EXECUTOR WITH UNDO)
+       v3.1.7.8: DUAL-MODE AI LAB AGENT (TUTOR + EXECUTOR WITH UNDO)
        ============================================================== */
     let aiAssistantMode = 'tutor';
 
@@ -4170,7 +4173,7 @@ Verify GEMINI_API_KEY is enabled for Production & Deploy Previews in Netlify, th
     }
 
     /* ==============================================================
-       v3.1.7.7: 10 PRESET EXPERIMENTS RENDERER (5 ELEC + 5 ELECTRONICS)
+       v3.1.7.8: 10 PRESET EXPERIMENTS RENDERER (5 ELEC + 5 ELECTRONICS)
        ============================================================== */
     function loadPresetExperiment(expId) {
       const exp = PRESET_EXPERIMENTS.find((e) => e.id === expId);
