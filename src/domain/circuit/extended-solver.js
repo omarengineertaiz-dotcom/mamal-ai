@@ -93,17 +93,21 @@ export function evaluateDigitalNetwork(components, wires) {
     let changed = false;
     for (const c of digitalComps) {
       if (c.kind === 'logic_input' || c.kind === 'vcc_5v' || c.kind === 'logic_probe') continue;
-      const inA = c.ports[0] ? (netValue.get(find(c.ports[0].id)) ?? 0) : 0;
-      const inB = c.kind === 'gate_not' ? 0 : (c.ports[1] ? (netValue.get(find(c.ports[1].id)) ?? 0) : 0);
-      const outPort = c.kind === 'gate_not' ? c.ports[1] : c.ports[2];
+      const ports = c.ports || [];
+      const outPort = ports.length >= 2 ? ports[ports.length - 1] : null;
+      const isMulti = c.kind === 'gate_and' || c.kind === 'gate_or' || c.kind === 'gate_nand' || c.kind === 'gate_nor';
+      const inPorts = c.kind === 'gate_not'
+        ? ports.slice(0, 1)
+        : (isMulti ? ports.slice(0, Math.max(2, ports.length - 1)) : ports.slice(0, 2));
+      const inVals = inPorts.map((p) => (p ? (netValue.get(find(p.id)) ?? 0) : 0));
       let y = 0;
-      if (c.kind === 'gate_not') y = inA ? 0 : 1;
-      else if (c.kind === 'gate_and') y = (inA && inB) ? 1 : 0;
-      else if (c.kind === 'gate_or') y = (inA || inB) ? 1 : 0;
-      else if (c.kind === 'gate_nand') y = (inA && inB) ? 0 : 1;
-      else if (c.kind === 'gate_nor') y = (inA || inB) ? 0 : 1;
-      else if (c.kind === 'gate_xor') y = (inA !== inB) ? 1 : 0;
-      else if (c.kind === 'gate_xnor') y = (inA === inB) ? 1 : 0;
+      if (c.kind === 'gate_not') y = inVals[0] ? 0 : 1;
+      else if (c.kind === 'gate_and') y = inVals.every((v) => v === 1) ? 1 : 0;
+      else if (c.kind === 'gate_or') y = inVals.some((v) => v === 1) ? 1 : 0;
+      else if (c.kind === 'gate_nand') y = inVals.every((v) => v === 1) ? 0 : 1;
+      else if (c.kind === 'gate_nor') y = inVals.some((v) => v === 1) ? 0 : 1;
+      else if (c.kind === 'gate_xor') y = (inVals[0] !== inVals[1]) ? 1 : 0;
+      else if (c.kind === 'gate_xnor') y = (inVals[0] === inVals[1]) ? 1 : 0;
 
       if (logicStates[c.id] !== y) {
         logicStates[c.id] = y;
@@ -193,7 +197,7 @@ export function simulateExtended(snapshot) {
   const digital = evaluateDigitalNetwork(components, wires);
 
   const result = {
-    modelVersion: '3.1.7.6',
+    modelVersion: '3.1.7.7',
     status: 'open',
     values: {
       sourceVoltageV: null,

@@ -442,28 +442,24 @@ export function getSchematicSymbolMarkup(comp, isLit = false, logicVal = 0, mete
         <line x1="86" y1="40" x2="112" y2="40" stroke="${stroke}" stroke-width="2"/>
       `;
     case 'gate_and':
-    case 'gate_nand': {
-      const inv = comp.kind === 'gate_nand';
-      return `
-        <line x1="8" y1="26" x2="34" y2="26" stroke="${stroke}" stroke-width="2"/>
-        <line x1="8" y1="54" x2="34" y2="54" stroke="${stroke}" stroke-width="2"/>
-        <path d="M 34 20 L 58 20 A 20 20 0 0 1 58 60 L 34 60 Z" fill="none" stroke="${stroke}" stroke-width="2.2"/>
-        ${inv ? `<circle cx="83" cy="40" r="4.5" fill="none" stroke="${stroke}" stroke-width="2.2"/><line x1="88" y1="40" x2="112" y2="40" stroke="${stroke}" stroke-width="2"/>` : `<line x1="78" y1="40" x2="112" y2="40" stroke="${stroke}" stroke-width="2"/>`}
-      `;
-    }
+    case 'gate_nand':
     case 'gate_or':
     case 'gate_nor':
     case 'gate_xor':
     case 'gate_xnor': {
-      const inv = comp.kind === 'gate_nor' || comp.kind === 'gate_xnor';
-      const ex = comp.kind === 'gate_xor' || comp.kind === 'gate_xnor';
-      return `
-        <line x1="8" y1="26" x2="36" y2="26" stroke="${stroke}" stroke-width="2"/>
-        <line x1="8" y1="54" x2="36" y2="54" stroke="${stroke}" stroke-width="2"/>
-        ${ex ? `<path d="M 27 20 Q 37 40 27 60" fill="none" stroke="${stroke}" stroke-width="2"/>` : ''}
-        <path d="M 33 20 Q 43 40 33 60 L 52 60 Q 72 60 80 40 Q 72 20 52 20 Z" fill="none" stroke="${stroke}" stroke-width="2.2"/>
-        ${inv ? `<circle cx="85" cy="40" r="4.5" fill="none" stroke="${stroke}" stroke-width="2.2"/><line x1="90" y1="40" x2="112" y2="40" stroke="${stroke}" stroke-width="2"/>` : `<line x1="80" y1="40" x2="112" y2="40" stroke="${stroke}" stroke-width="2"/>`}
-      `;
+      const isXor = comp.kind === 'gate_xor' || comp.kind === 'gate_xnor';
+      const nIn = isXor ? 2 : Math.max(2, Math.min(4, Number(comp.inputCount) || (comp.ports ? comp.ports.length - 1 : 2)));
+      const ys = nIn === 2 ? [26, 54] : (nIn === 3 ? [20, 40, 60] : [16, 32, 48, 64]);
+      const isAnd = comp.kind === 'gate_and' || comp.kind === 'gate_nand';
+      const hasBubble = comp.kind === 'gate_nand' || comp.kind === 'gate_nor' || comp.kind === 'gate_xnor';
+      const inX2 = isAnd ? 34 : (isXor ? 38 : 37);
+      const inLines = ys.map((y) => `<line x1="8" y1="${y}" x2="${inX2}" y2="${y}" stroke="${stroke}" stroke-width="2"/>`).join('');
+      const body = isAnd
+        ? `<path d="M 34 16 L 58 16 A 24 24 0 0 1 58 64 L 34 64 Z" fill="rgba(56,189,248,0.08)" stroke="${stroke}" stroke-width="2.2"/>`
+        : `${isXor ? `<path d="M 27 16 Q 37 40 27 64" fill="none" stroke="${stroke}" stroke-width="2.2"/>` : ''}<path d="M 34 16 Q 44 40 34 64 Q 64 64 82 40 Q 64 16 34 16 Z" fill="rgba(56,189,248,0.08)" stroke="${stroke}" stroke-width="2.2"/>`;
+      const bubble = hasBubble ? `<circle cx="87" cy="40" r="4.5" fill="none" stroke="${stroke}" stroke-width="2.2"/><line x1="92" y1="40" x2="112" y2="40" stroke="${stroke}" stroke-width="2"/>` : `<line x1="82" y1="40" x2="112" y2="40" stroke="${stroke}" stroke-width="2"/>`;
+      const lbl = comp.kind.replace('gate_', '').toUpperCase();
+      return `${inLines}${body}${bubble}<text x="56" y="44" text-anchor="middle" fill="${stroke}" font-size="9.5" font-weight="800" font-family="monospace">${lbl}</text>`;
     }
     case 'ground':
       return `

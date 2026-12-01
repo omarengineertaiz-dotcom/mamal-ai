@@ -362,7 +362,7 @@ test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill belo
   assert.equal(html.includes('الوضع المحلي'), false);
   assert.equal(html.includes('شبيهة بـ Multisim'), false);
   assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
-  assert.ok(html.includes('v3.1.7.6'));
+  assert.ok(html.includes('v3.1.7.7'));
 });
 
 
@@ -511,7 +511,7 @@ test('V3174-UI-001: index.html includes Clear Chat button, Quick Center button, 
   assert.ok(html.includes('id="propAcFreqInput"'));
   assert.ok(html.includes('id="propAcPhaseInput"'));
   assert.ok(html.includes('function getCompRefPrefix('));
-  assert.ok(html.includes('viewBoxState.zoom = 1.0;'));
+  assert.ok(html.includes('const fitZoom ='));
 });
 
 test('V3175-PHYS-001: Parallel voltmeter reads accurately without warning, series voltmeter warns and prevents false wire glow', () => {
@@ -617,4 +617,46 @@ test('V3176-UI-001: Dual-mode Tutor/Agent UI, quick chips, executeAgentActions, 
   assert.ok(idx.includes('id="agentQuickBar"'));
   assert.ok(idx.includes('id="canvasAlertToast"'));
   assert.ok(idx.includes('function executeAgentActions('));
+});
+
+test('V3177-PHYS-001: 3-input and 4-input AND/OR/NAND/NOR gates evaluate accurately in extended solver', () => {
+  const mkGateSnap = (kind, vals) => {
+    const comps = vals.map((v, i) => ({
+      id: `in${i}`, kind: 'logic_input', logicValue: v, ports: [{ id: `p_in${i}` }],
+    }));
+    const gPorts = vals.map((_, i) => ({ id: `p_g_${i}`, role: 'input' }));
+    gPorts.push({ id: 'p_g_out', role: 'output' });
+    comps.push({ id: 'g1', kind, inputCount: vals.length, ports: gPorts });
+    comps.push({ id: 'prb1', kind: 'logic_probe', ports: [{ id: 'p_prb' }] });
+    const wires = vals.map((_, i) => ({ id: `w${i}`, fromPortId: `p_in${i}`, toPortId: `p_g_${i}` }));
+    wires.push({ id: 'wout', fromPortId: 'p_g_out', toPortId: 'p_prb' });
+    return { components: comps, wires };
+  };
+
+  assert.equal(simulateExtended(mkGateSnap('gate_and', [1, 1, 0])).logicStates.prb1, 0);
+  assert.equal(simulateExtended(mkGateSnap('gate_and', [1, 1, 1])).logicStates.prb1, 1);
+  assert.equal(simulateExtended(mkGateSnap('gate_or', [0, 0, 0, 1])).logicStates.prb1, 1);
+  assert.equal(simulateExtended(mkGateSnap('gate_nand', [1, 1, 1, 1])).logicStates.prb1, 0);
+  assert.equal(simulateExtended(mkGateSnap('gate_nor', [0, 0, 0])).logicStates.prb1, 1);
+});
+
+test('V3177-EXP-001: All 10 preset experiments (5 electricity + 5 electronics) simulate validly', async () => {
+  const { PRESET_EXPERIMENTS } = await import('../../src/features/lab/experiments-catalog.js');
+  assert.equal(PRESET_EXPERIMENTS.length, 10);
+  assert.equal(PRESET_EXPERIMENTS.filter((e) => e.category === 'electricity').length, 5);
+  assert.equal(PRESET_EXPERIMENTS.filter((e) => e.category === 'electronics').length, 5);
+  for (const exp of PRESET_EXPERIMENTS) {
+    const res = simulateExtended({ components: exp.components, wires: exp.wires });
+    assert.equal(res.status, 'valid', `Experiment ${exp.id} should simulate as valid`);
+  }
+});
+
+test('V3177-UI-001: Laptop drawer height, collapse strip, gate input count selector, and preset launcher exist', async () => {
+  const fs = await import('node:fs');
+  const idx = fs.readFileSync('index.html', 'utf8');
+  assert.ok(idx.includes('id="propGateInputsSelect"'));
+  assert.ok(idx.includes('PRESET_EXPERIMENTS'));
+  assert.ok(idx.includes("askLiveAiTutor('', 'tutor')"));
+  assert.ok(idx.includes("askLiveAiTutor(promptText, 'agent')"));
+  assert.ok(idx.includes('@media (min-width: 769px)'));
 });
