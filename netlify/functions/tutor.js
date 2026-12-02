@@ -251,7 +251,7 @@ ${recentHistoryText}
       generationConfig: {
         temperature: 0.35,
         maxOutputTokens: mode === 'agent' ? 2048 : 1024,
-        thinkingConfig: { thinkingLevel: 'minimal' },
+        thinkingConfig: { thinkingLevel: 'low' },
       },
     });
 
