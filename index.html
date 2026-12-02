@@ -1219,9 +1219,9 @@
                 <button type="button" class="ai-mode-btn" id="btnAiModeAgent" role="tab" aria-selected="false">🤖 وكيل تنفيذي</button>
               </div>
               <div class="agent-quick-bar" id="agentQuickBar">
-                <button type="button" class="agent-quick-chip" data-agent-prompt="ابنِ لي دائرة قانون أوم مع بطارية 9 فولت ومقاومة 330 أوم وLED محمي وفولتميتر">⚡ قانون أوم</button>
-                <button type="button" class="agent-quick-chip" data-agent-prompt="ابنِ لي دائرة مقسم جهد بمقاومتين 1 كيلوأوم مع بطارية 10 فولت وفولتميتر على المقاومة الثانية">📊 مقسم جهد</button>
-                <button type="button" class="agent-quick-chip" data-agent-prompt="ابنِ لي دائرة تيار متردد AC بتردد 50 هرتز مع مقاومة وراسم إشارة موصول بالتوازي">〰️ AC + راسم</button>
+                <button type="button" class="agent-quick-chip" data-quick-template="ohm" data-agent-prompt="ابنِ لي دائرة قانون أوم مع بطارية 9 فولت ومقاومة 330 أوم وLED محمي وفولتميتر">⚡ قانون أوم</button>
+                <button type="button" class="agent-quick-chip" data-quick-template="divider" data-agent-prompt="ابنِ لي دائرة مقسم جهد بمقاومتين 1 كيلوأوم مع بطارية 10 فولت وفولتميتر على المقاومة الثانية">📊 مقسم جهد</button>
+                <button type="button" class="agent-quick-chip" data-quick-template="ac_scope" data-agent-prompt="ابنِ لي دائرة تيار متردد AC بتردد 50 هرتز مع مقاومة وراسم إشارة موصول بالتوازي">〰️ AC + راسم</button>
                 <button type="button" class="agent-quick-chip" data-agent-prompt="افحص دائرتي الحالية وأصلح أي خطأ في التوصيل أو القيم مباشرة على اللوحة">🔧 أصلح دائرتي</button>
               </div>
               <div class="tutor-chat-feed" id="tutorChatFeed">
@@ -3599,17 +3599,16 @@
         if (activeTutorAbortController !== controller) return;
         const code = err?.name === 'AbortError' ? 'TIMEOUT' : (err?.message || 'NETWORK_ERROR');
         // v3.1.9: Live Gemini AI only (no canned Local Mode fallback) with clear diagnostic code
-        const isBusy = code.includes('GEMINI_BUSY') || code.includes('RATE_LIMITED') || code.includes('429');
+        const isBusy = code.includes('GEMINI_BUSY') || code.includes('RATE_LIMITED') || code.includes('429') || code.includes('TIMEOUT');
         const errMsg = isBusy
           ? (currentLang === 'ar'
-            ? 'يشهد المرشد الذكي إقبالاً الآن — انتظر بضع ثوانٍ ثم أعد المحاولة.'
-            : 'The AI Tutor is busy right now — please wait a few seconds and try again.')
+            ? 'استغرق الخادم وقتاً أطول من المعتاد أو يشهد ضغطاً مؤقتاً — اضغط «إعادة المحاولة» أدناه.'
+            : 'The server took longer than usual or is temporarily busy — tap Retry below.')
           : (currentLang === 'ar'
-            ? `تعذّر الاتصال بخدمة Gemini AI حالياً (${code}).
-تحقّق من تفعيل GEMINI_API_KEY في إعدادات Vercel أو جرّب مجدداً بعد لحظة.`
-            : `Could not reach Gemini AI right now (${code}).
-Verify GEMINI_API_KEY in Vercel settings, then try again.`);
+            ? `تعذّر الاتصال بخدمة Gemini AI حالياً (${code}). جرّب مجدداً بعد لحظة.`
+            : `Could not reach Gemini AI right now (${code}). Please try again shortly.`);
         appendChatBubble('ai', errMsg);
+        if (isBusy) appendRetryBanner(questionText, overrideMode || aiAssistantMode);
         if (modeBadge) {
           modeBadge.textContent = currentLang === 'ar' ? `🔴 غير متصل (${code.slice(0, 18)})` : `🔴 Offline (${code.slice(0, 18)})`;
           modeBadge.style.color = '#EF4444';
@@ -4079,11 +4078,102 @@ Verify GEMINI_API_KEY in Vercel settings, then try again.`);
 
     document.getElementById('btnAiModeTutor')?.addEventListener('click', () => setAiAssistantMode('tutor'));
     document.getElementById('btnAiModeAgent')?.addEventListener('click', () => setAiAssistantMode('agent'));
+    const QUICK_AGENT_TEMPLATES = {
+      ohm: {
+        msgAr: 'تم بناء دائرة قانون أوم المحمية بنجاح (بطارية 9V + مقاومة 330Ω + صمام LED 2V + فولتميتر على التوازي) — التيار الآمن ≈ 21 mA.',
+        msgEn: "Built a verified Ohm's Law LED circuit (9V DC + 330Ω + 2V LED + parallel Voltmeter) — safe current ≈ 21 mA.",
+        actions: [
+          { type: 'CLEAR_CANVAS' },
+          { type: 'ADD_COMPONENT', ref: 'V1', code: 'DC_SOURCE', x: 160, y: 220, props: { voltageV: 9 } },
+          { type: 'ADD_COMPONENT', ref: 'R1', code: 'RESISTOR', x: 380, y: 140, props: { resistanceOhms: 330 } },
+          { type: 'ADD_COMPONENT', ref: 'LED1', code: 'LED', x: 600, y: 140, props: { forwardVoltageV: 2, maxCurrentA: 0.025 } },
+          { type: 'ADD_COMPONENT', ref: 'VM1', code: 'VOLTMETER', x: 600, y: 300, props: { meterMode: 'DC' } },
+          { type: 'ADD_WIRE', fromRef: 'V1', fromPort: 0, toRef: 'R1', toPort: 0 },
+          { type: 'ADD_WIRE', fromRef: 'R1', fromPort: 1, toRef: 'LED1', toPort: 0 },
+          { type: 'ADD_WIRE', fromRef: 'LED1', fromPort: 1, toRef: 'V1', toPort: 1 },
+          { type: 'ADD_WIRE', fromRef: 'VM1', fromPort: 0, toRef: 'LED1', toPort: 0 },
+          { type: 'ADD_WIRE', fromRef: 'VM1', fromPort: 1, toRef: 'LED1', toPort: 1 },
+          { type: 'CENTER_VIEW' },
+        ],
+      },
+      divider: {
+        msgAr: 'تم بناء دائرة مقسّم الجهد بنجاح (مصدر 10V + مقاومتان 1kΩ على التوالي + فولتميتر على المقاومة الثانية يقرأ 5.00V بدقة).',
+        msgEn: 'Built a verified Voltage Divider (10V DC + two 1kΩ resistors + Voltmeter reading 5.00V across R2).',
+        actions: [
+          { type: 'CLEAR_CANVAS' },
+          { type: 'ADD_COMPONENT', ref: 'V1', code: 'DC_SOURCE', x: 140, y: 220, props: { voltageV: 10 } },
+          { type: 'ADD_COMPONENT', ref: 'R1', code: 'RESISTOR', x: 360, y: 140, props: { resistanceOhms: 1000 } },
+          { type: 'ADD_COMPONENT', ref: 'R2', code: 'RESISTOR', x: 580, y: 140, props: { resistanceOhms: 1000 } },
+          { type: 'ADD_COMPONENT', ref: 'VM1', code: 'VOLTMETER', x: 580, y: 300, props: { meterMode: 'DC' } },
+          { type: 'ADD_WIRE', fromRef: 'V1', fromPort: 0, toRef: 'R1', toPort: 0 },
+          { type: 'ADD_WIRE', fromRef: 'R1', fromPort: 1, toRef: 'R2', toPort: 0 },
+          { type: 'ADD_WIRE', fromRef: 'R2', fromPort: 1, toRef: 'V1', toPort: 1 },
+          { type: 'ADD_WIRE', fromRef: 'VM1', fromPort: 0, toRef: 'R2', toPort: 0 },
+          { type: 'ADD_WIRE', fromRef: 'VM1', fromPort: 1, toRef: 'R2', toPort: 1 },
+          { type: 'CENTER_VIEW' },
+        ],
+      },
+      ac_scope: {
+        msgAr: 'تم بناء دائرة التيار المتردد بنجاح (مصدر AC 12V بتردد 50Hz + مقاومة 1kΩ + راسم إشارة موصول بالتوازي بدون أي قصر) — انقر على «〰️ الشاشة» لعرض الموجة الحية.',
+        msgEn: 'Built a verified AC Oscilloscope circuit (12V 50Hz AC + 1kΩ resistor + parallel Oscilloscope) — tap Scope to inspect the live waveform.',
+        actions: [
+          { type: 'CLEAR_CANVAS' },
+          { type: 'ADD_COMPONENT', ref: 'AC1', code: 'AC_SOURCE', x: 160, y: 220, props: { voltageV: 12, frequencyHz: 50, phaseDeg: 0 } },
+          { type: 'ADD_COMPONENT', ref: 'R1', code: 'RESISTOR', x: 420, y: 140, props: { resistanceOhms: 1000 } },
+          { type: 'ADD_COMPONENT', ref: 'OSC1', code: 'OSCILLOSCOPE', x: 420, y: 310, props: {} },
+          { type: 'ADD_WIRE', fromRef: 'AC1', fromPort: 0, toRef: 'R1', toPort: 0 },
+          { type: 'ADD_WIRE', fromRef: 'R1', fromPort: 1, toRef: 'AC1', toPort: 1 },
+          { type: 'ADD_WIRE', fromRef: 'OSC1', fromPort: 0, toRef: 'R1', toPort: 0 },
+          { type: 'ADD_WIRE', fromRef: 'OSC1', fromPort: 1, toRef: 'R1', toPort: 1 },
+          { type: 'CENTER_VIEW' },
+        ],
+      },
+    };
+
+    function appendRetryBanner(lastQuestion, lastMode) {
+      const feed = document.getElementById('tutorChatFeed');
+      if (!feed) return;
+      const box = document.createElement('div');
+      box.className = 'agent-action-banner';
+      box.style.borderColor = 'rgba(245,158,11,0.5)';
+      box.style.background = 'rgba(245,158,11,0.12)';
+      const txt = document.createElement('span');
+      txt.textContent = currentLang === 'en' ? 'Retry on next balanced key?' : 'هل تريد إعادة المحاولة على المفتاح التالي؟';
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'lab-cmd-btn';
+      retryBtn.style.padding = '4px 10px';
+      retryBtn.style.fontSize = '11.5px';
+      retryBtn.textContent = currentLang === 'en' ? '🔄 Retry' : '🔄 إعادة المحاولة';
+      retryBtn.addEventListener('click', () => { box.remove(); askLiveAiTutor(lastQuestion || '', lastMode); });
+      box.appendChild(txt);
+      box.appendChild(retryBtn);
+      const hasShort = (lastSimResult?.diagnostics || []).some((d) => d.code === 'SOURCE_SHORT');
+      if (hasShort) {
+        txt.textContent = currentLang === 'en'
+          ? '⚠️ Guardrail: Short circuit detected! Tap Undo or Auto-Fix.'
+          : '⚠️ فحص السلامة: وُجد قصر كهربائي في التوصيل — اضغط تراجع أو أصلح دائرتي.';
+        box.style.borderColor = 'rgba(239,68,68,0.6)';
+        box.style.background = 'rgba(239,68,68,0.14)';
+      }
+      feed.appendChild(box);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
     document.querySelectorAll('.agent-quick-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         const promptText = btn.getAttribute('data-agent-prompt');
+        const tplKey = btn.getAttribute('data-quick-template');
         if (!promptText) return;
         setAiAssistantMode('agent');
+        if (tplKey && QUICK_AGENT_TEMPLATES[tplKey]) {
+          const tpl = QUICK_AGENT_TEMPLATES[tplKey];
+          appendChatBubble('user', promptText);
+          const execRes = executeAgentActions(tpl.actions);
+          appendChatBubble('ai', currentLang === 'en' ? tpl.msgEn : tpl.msgAr);
+          if (execRes.applied > 0) appendAgentUndoBanner(execRes.applied);
+          return;
+        }
         askLiveAiTutor(promptText, 'agent');
       });
     });

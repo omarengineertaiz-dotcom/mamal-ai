@@ -76,6 +76,8 @@ const ALLOWED_ACTION_TYPES = new Set([
   'CENTER_VIEW',
 ]);
 
+let roundRobinCursor = Math.floor(Math.random() * 100);
+
 export function resolveKeyPool(mode, env = process.env) {
   const kMain = (env.GEMINI_API_KEY || '').trim();
   const kAgent = (env.GEMINI_AGENT_API_KEY || '').trim();
@@ -85,6 +87,19 @@ export function resolveKeyPool(mode, env = process.env) {
     ? [kAgent, kMain, k2, k3]
     : [kMain, k2, k3, kAgent];
   return [...new Set(ordered.filter(Boolean))];
+}
+
+/**
+ * Round-Robin Load Balancer across all configured Gemini API keys.
+ * Distributes concurrent users evenly (Key 1 -> Key 2 -> Key 3) on the first try.
+ */
+export function selectBalancedKeyPool(mode, env = process.env, explicitStartIdx = null) {
+  const keys = resolveKeyPool(mode, env);
+  if (keys.length <= 1) return keys;
+  const idx = explicitStartIdx !== null
+    ? ((explicitStartIdx % keys.length) + keys.length) % keys.length
+    : (roundRobinCursor++ % keys.length);
+  return [...keys.slice(idx), ...keys.slice(0, idx)];
 }
 
 export function parseAgentActions(rawText) {
@@ -218,6 +233,7 @@ export async function handler(event) {
    - {"type":"REMOVE_COMPONENT","targetId":"<id من اللوحة>"}
    - {"type":"CENTER_VIEW"} لتوسيط الدائرة بعد البناء.
 4. رتّب الإحداثيات x (بين 140 و760) وy (بين 120 و420) بمسافات واضحة (حوالي 180-220 بكسل) حتى تظهر الدائرة منظمة وجميلة، واحمِ أي LED دائماً بمقاومة مناسبة (مثل 220Ω أو 330Ω لجهد 5V-9V).
+   تحذير صارم ضد القصر الكهربائي: يُمنع منعاً باتاً توصيل طرفَي المصدر (0 و1) بنفس المنفذ (0) في أي مقاومة؛ وصّل الموجب (0) بالمنفذ 0 للحمل الأول، والسالب (1) بالمنفذ 1 للحمل الأخير.
 5. في النص الظاهر للمستخدم خارج كتلة actions، يُمنع منعاً باتاً كتابة أي رموز برمجية أو JSON.`;
 
     const activeSystemPrompt = mode === 'agent' ? agentSystemPrompt : systemPrompt;
@@ -232,29 +248,29 @@ ${recentHistoryText}
 رسالة الطالب الحالية: ${question || 'حلّل دائرتي الحالية ووجّهني للخطوة العملية التالية.'}
 اللغة الافتراضية: ${locale}`;
 
-    // v3.1.9: Fast & Reliable full-model chain — gemini-3.6-flash (minimal thinking, 2-3s, full Arabic) -> gemini-3.5-flash-lite safety net
+    // v3.1.9: Round-Robin Load Balanced + Smart Fast Routing (5.5s primary -> 4.5s instant fallback)
     const envModel = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
     const candidateModels = envModel
       ? [envModel, 'gemini-3.6-flash', 'gemini-3.5-flash-lite']
       : ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
     const modelsToTry = [...new Set(candidateModels)];
-    const keyPool = resolveKeyPool(mode);
-    const PER_ATTEMPT_MS = 8500;
-    const deadline = Date.now() + UPSTREAM_TIMEOUT_MS;
+    const balancedKeys = selectBalancedKeyPool(mode);
+    const maxKeysPerModel = Math.min(2, balancedKeys.length);
+    const PER_ATTEMPT_MS = 5500;
+    const deadline = Date.now() + 16000;
 
     let apiResp = null;
     let activeModel = modelsToTry[0];
     let timedOutAll = false;
 
-    outer: for (const m of modelsToTry) {
+    outer: for (let mIdx = 0; mIdx < modelsToTry.length; mIdx++) {
+      const m = modelsToTry[mIdx];
       activeModel = m;
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
       const genConfig = {
         temperature: 0.35,
         maxOutputTokens: mode === 'agent' ? 2048 : 1024,
       };
-      // gemini-3.6-flash & gemini-3.5-flash-lite officially support thinkingLevel: 'minimal' (fastest 1-3s)
-      // gemini-3.8-flash only supports 'low' | 'medium' | 'high'
       if (m.includes('3.8')) genConfig.thinkingConfig = { thinkingLevel: 'low' };
       else if (m.includes('3.6') || m.includes('3.5')) genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
 
@@ -264,11 +280,13 @@ ${recentHistoryText}
         generationConfig: genConfig,
       });
 
-      for (const key of keyPool) {
+      const attemptMs = mIdx === 0 ? PER_ATTEMPT_MS : 4500;
+      for (let kIdx = 0; kIdx < maxKeysPerModel; kIdx++) {
+        const key = balancedKeys[kIdx];
         const remaining = deadline - Date.now();
-        if (remaining < 1500) { timedOutAll = true; break outer; }
+        if (remaining < 1200) { timedOutAll = true; break outer; }
         const attemptCtrl = new AbortController();
-        const attemptTimer = setTimeout(() => attemptCtrl.abort(), Math.min(PER_ATTEMPT_MS, remaining));
+        const attemptTimer = setTimeout(() => attemptCtrl.abort(), Math.min(attemptMs, remaining));
         try {
           apiResp = await fetch(url, {
             method: 'POST',
@@ -297,7 +315,7 @@ ${recentHistoryText}
     }
 
     if (!apiResp || !apiResp.ok) {
-      if (timedOutAll && !apiResp) {
+      if (timedOutAll && (!apiResp || apiResp.status === 429 || apiResp.status === 503)) {
         return {
           statusCode: 504,
           headers,

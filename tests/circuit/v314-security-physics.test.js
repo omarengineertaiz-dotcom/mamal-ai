@@ -769,3 +769,28 @@ test('V320-KEYS-001: tutor.js removes Flash-Lite, uses gemini-3.8-flash primary,
   assert.deepEqual(resolveKeyPool('agent', mockEnv), ['key-agent', 'key-main', 'key-backup2', 'key-backup3']);
   assert.deepEqual(resolveKeyPool('tutor', mockEnv), ['key-main', 'key-backup2', 'key-backup3', 'key-agent']);
 });
+
+test('V319-LB-001: selectBalancedKeyPool rotates keys in Round-Robin order across concurrent requests', async () => {
+  const { selectBalancedKeyPool } = await import('../../netlify/functions/tutor.js');
+  const mockEnv = {
+    GEMINI_API_KEY: 'k1',
+    GEMINI_AGENT_API_KEY: 'k2',
+    GEMINI_API_KEY_2: 'k3',
+  };
+  const r0 = selectBalancedKeyPool('tutor', mockEnv, 0);
+  const r1 = selectBalancedKeyPool('tutor', mockEnv, 1);
+  const r2 = selectBalancedKeyPool('tutor', mockEnv, 2);
+  assert.equal(r0[0], 'k1');
+  assert.equal(r1[0], 'k3');
+  assert.equal(r2[0], 'k2');
+  assert.equal(new Set([r0[0], r1[0], r2[0]]).size, 3);
+});
+
+test('V319-UX-001: Instant verified quick templates, calm timeout retry banner, and short-circuit guardrail exist', async () => {
+  const fs = await import('node:fs');
+  const idx = fs.readFileSync('index.html', 'utf8');
+  assert.ok(idx.includes('QUICK_AGENT_TEMPLATES'));
+  assert.ok(idx.includes('function appendRetryBanner('));
+  assert.ok(idx.includes("code.includes('TIMEOUT')"));
+  assert.ok(idx.includes("d.code === 'SOURCE_SHORT'"));
+});
