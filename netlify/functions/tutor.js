@@ -232,55 +232,78 @@ ${recentHistoryText}
 رسالة الطالب الحالية: ${question || 'حلّل دائرتي الحالية ووجّهني للخطوة العملية التالية.'}
 اللغة الافتراضية: ${locale}`;
 
-    // v3.1.9: Highest-quality Arabic & Agent accuracy — gemini-3.8-flash primary, gemini-3.6-flash full fallback (no Lite)
+    // v3.1.9: Fast & Reliable full-model chain — gemini-3.6-flash (minimal thinking, 2-3s, full Arabic) -> gemini-3.5-flash-lite safety net
     const envModel = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
     const candidateModels = envModel
-      ? [envModel, 'gemini-3.8-flash', 'gemini-3.6-flash']
-      : ['gemini-3.8-flash', 'gemini-3.6-flash'];
+      ? [envModel, 'gemini-3.6-flash', 'gemini-3.5-flash-lite']
+      : ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
     const modelsToTry = [...new Set(candidateModels)];
     const keyPool = resolveKeyPool(mode);
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+    const PER_ATTEMPT_MS = 8500;
+    const deadline = Date.now() + UPSTREAM_TIMEOUT_MS;
 
     let apiResp = null;
     let activeModel = modelsToTry[0];
-    const reqPayload = JSON.stringify({
-      system_instruction: { parts: [{ text: activeSystemPrompt }] },
-      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: {
+    let timedOutAll = false;
+
+    outer: for (const m of modelsToTry) {
+      activeModel = m;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+      const genConfig = {
         temperature: 0.35,
         maxOutputTokens: mode === 'agent' ? 2048 : 1024,
-        thinkingConfig: { thinkingLevel: 'low' },
-      },
-    });
+      };
+      // gemini-3.6-flash & gemini-3.5-flash-lite officially support thinkingLevel: 'minimal' (fastest 1-3s)
+      // gemini-3.8-flash only supports 'low' | 'medium' | 'high'
+      if (m.includes('3.8')) genConfig.thinkingConfig = { thinkingLevel: 'low' };
+      else if (m.includes('3.6') || m.includes('3.5')) genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
 
-    try {
-      outer: for (const m of modelsToTry) {
-        activeModel = m;
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
-        for (const key of keyPool) {
+      const reqPayload = JSON.stringify({
+        system_instruction: { parts: [{ text: activeSystemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: genConfig,
+      });
+
+      for (const key of keyPool) {
+        const remaining = deadline - Date.now();
+        if (remaining < 1500) { timedOutAll = true; break outer; }
+        const attemptCtrl = new AbortController();
+        const attemptTimer = setTimeout(() => attemptCtrl.abort(), Math.min(PER_ATTEMPT_MS, remaining));
+        try {
           apiResp = await fetch(url, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
               'x-goog-api-key': key,
             },
-            signal: controller.signal,
+            signal: attemptCtrl.signal,
             body: reqPayload,
           });
-          if (apiResp.ok) break outer;
-          if (apiResp.status === 429 || apiResp.status === 503 || apiResp.status === 500) continue;
-          if (apiResp.status === 404) break;
-          if (apiResp.status === 401 || apiResp.status === 403) continue;
-          break outer;
+        } catch (fetchErr) {
+          clearTimeout(attemptTimer);
+          if (fetchErr?.name === 'AbortError') {
+            timedOutAll = true;
+            continue;
+          }
+          throw fetchErr;
         }
+        clearTimeout(attemptTimer);
+        if (apiResp.ok) { timedOutAll = false; break outer; }
+        if (apiResp.status === 429 || apiResp.status === 503 || apiResp.status === 500) continue;
+        if (apiResp.status === 404 || apiResp.status === 400) break;
+        if (apiResp.status === 401 || apiResp.status === 403) continue;
+        break outer;
       }
-    } finally {
-      clearTimeout(timer);
     }
 
     if (!apiResp || !apiResp.ok) {
+      if (timedOutAll && !apiResp) {
+        return {
+          statusCode: 504,
+          headers,
+          body: JSON.stringify({ error: 'GEMINI_TIMEOUT', fallback: true }),
+        };
+      }
       const st = apiResp?.status || 502;
       if (st === 429 || st === 503) {
         return {

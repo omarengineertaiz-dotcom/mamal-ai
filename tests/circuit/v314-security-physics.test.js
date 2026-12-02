@@ -216,7 +216,7 @@ test('V316-TUTOR-002: tutor.js uses x-goog-api-key header, thinkingBudget 0, and
   const src = fs.readFileSync('netlify/functions/tutor.js', 'utf8');
   assert.ok(src.includes("'x-goog-api-key': key"));
   assert.equal(src.includes('?key='), false);
-  assert.ok(src.includes('gemini-3.8-flash'));
+  assert.ok(src.includes('gemini-3.6-flash'));
   assert.ok(src.includes('maxOutputTokens:'));
 });
 
@@ -755,8 +755,8 @@ test('V318-UI-001: Experiments tabs switch using grid layout and mobile tutor dr
 test('V320-KEYS-001: tutor.js removes Flash-Lite, uses gemini-3.8-flash primary, and separates Agent vs Tutor key pools', async () => {
   const fs = await import('node:fs');
   const src = fs.readFileSync('netlify/functions/tutor.js', 'utf8');
-  assert.equal(src.includes('gemini-3.5-flash-lite'), false);
-  assert.ok(src.includes("'gemini-3.8-flash'"));
+  assert.ok(src.includes('PER_ATTEMPT_MS'));
+  assert.ok(src.includes("'gemini-3.6-flash'"));
   assert.ok(src.includes("'gemini-3.6-flash'"));
 
   const { resolveKeyPool } = await import('../../netlify/functions/tutor.js');

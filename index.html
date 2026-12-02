@@ -3551,6 +3551,20 @@
       };
 
       if (sendBtn) sendBtn.disabled = true;
+      const feedEl = document.getElementById('tutorChatFeed');
+      const thinkingBubble = document.createElement('div');
+      thinkingBubble.className = 'chat-bubble ai';
+      thinkingBubble.id = 'tutorThinkingBubble';
+      thinkingBubble.style.opacity = '0.82';
+      let thinkSec = 0;
+      const updateThinkText = () => {
+        thinkingBubble.textContent = currentLang === 'en'
+          ? `⏳ Thinking & analyzing... (${thinkSec}s)`
+          : `⏳ جاري التفكير وإعداد الرد... (${thinkSec}ث)`;
+      };
+      updateThinkText();
+      if (feedEl) { feedEl.appendChild(thinkingBubble); feedEl.scrollTop = feedEl.scrollHeight; }
+      const thinkTimer = setInterval(() => { thinkSec++; updateThinkText(); }, 1000);
       try {
         const resp = await fetch('/.netlify/functions/tutor', {
           method: 'POST',
@@ -3603,6 +3617,8 @@ Verify GEMINI_API_KEY in Vercel settings, then try again.`);
           modeBadge.style.background = 'rgba(239,68,68,0.14)';
         }
       } finally {
+        clearInterval(thinkTimer);
+        thinkingBubble.remove();
         clearTimeout(timeoutId);
         if (activeTutorAbortController === controller) {
           activeTutorAbortController = null;
