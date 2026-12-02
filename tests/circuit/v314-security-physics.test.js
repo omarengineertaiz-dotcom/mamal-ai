@@ -214,10 +214,10 @@ test('V316-NETLIFY-001: netlify.toml blocks public access to /docs, /tests, and 
 test('V316-TUTOR-002: tutor.js uses x-goog-api-key header, thinkingBudget 0, and hides raw error details', async () => {
   const fs = await import('node:fs');
   const src = fs.readFileSync('netlify/functions/tutor.js', 'utf8');
-  assert.ok(src.includes("'x-goog-api-key': apiKey"));
+  assert.ok(src.includes("'x-goog-api-key': key"));
   assert.equal(src.includes('?key='), false);
-  assert.ok(src.includes('gemini-3.5-flash-lite'));
-  assert.ok(src.includes('maxOutputTokens: 1024'));
+  assert.ok(src.includes('gemini-3.8-flash'));
+  assert.ok(src.includes('maxOutputTokens:'));
 });
 
 test('V316-UI-001: index.html includes Flip 180 button, Netlify Form, and empty-canvas tutor handling', async () => {
@@ -226,7 +226,7 @@ test('V316-UI-001: index.html includes Flip 180 button, Netlify Form, and empty-
   assert.ok(html.includes('id="floatBtnFlip"'));
   assert.ok(html.includes('id="feedbackForm"'));
   assert.ok(html.includes('id="emptyCanvasGuide"'));
-  assert.match(html, /v3\.1\.[6-9]/);
+  assert.match(html, /v3\.(1\.[6-9]|2)/);
 });
 
 
@@ -306,7 +306,7 @@ test('V317-UI-001: index.html includes v3.1.7 UX & board stability upgrades', as
   assert.ok(html.includes('function clampViewBox()'));
   assert.ok(html.includes('commitGroupMove(labState, dragContext.groupStarts)'));
   assert.ok(html.includes('const isVertRot = ((comp.rotation || 0) % 180) === 90;'));
-  assert.ok(html.includes('v3.1.8'));
+  assert.ok(html.includes('v3.1.9'));
 });
 
 
@@ -362,7 +362,7 @@ test('V3171-UI-001: index.html removes Local Mode fallback, moves drag pill belo
   assert.equal(html.includes('الوضع المحلي'), false);
   assert.equal(html.includes('شبيهة بـ Multisim'), false);
   assert.ok(html.includes('class="float-drag-pill" id="floatBtnDrag"'));
-  assert.ok(html.includes('v3.1.8'));
+  assert.ok(html.includes('v3.1.9'));
 });
 
 
@@ -750,4 +750,22 @@ test('V318-UI-001: Experiments tabs switch using grid layout and mobile tutor dr
   assert.ok(idx.includes("tab === 'electronics' ? 'grid' : 'none'"));
   assert.ok(idx.includes('id="tutorMobileDragHandle"'));
   assert.ok(idx.includes('id="btnExpandTutorMobile"'));
+});
+
+test('V320-KEYS-001: tutor.js removes Flash-Lite, uses gemini-3.8-flash primary, and separates Agent vs Tutor key pools', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync('netlify/functions/tutor.js', 'utf8');
+  assert.equal(src.includes('gemini-3.5-flash-lite'), false);
+  assert.ok(src.includes("'gemini-3.8-flash'"));
+  assert.ok(src.includes("'gemini-3.6-flash'"));
+
+  const { resolveKeyPool } = await import('../../netlify/functions/tutor.js');
+  const mockEnv = {
+    GEMINI_API_KEY: 'key-main',
+    GEMINI_AGENT_API_KEY: 'key-agent',
+    GEMINI_API_KEY_2: 'key-backup2',
+    GEMINI_API_KEY_3: 'key-backup3',
+  };
+  assert.deepEqual(resolveKeyPool('agent', mockEnv), ['key-agent', 'key-main', 'key-backup2', 'key-backup3']);
+  assert.deepEqual(resolveKeyPool('tutor', mockEnv), ['key-main', 'key-backup2', 'key-backup3', 'key-agent']);
 });

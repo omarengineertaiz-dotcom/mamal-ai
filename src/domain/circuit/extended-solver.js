@@ -197,7 +197,7 @@ export function simulateExtended(snapshot) {
   const digital = evaluateDigitalNetwork(components, wires);
 
   const result = {
-    modelVersion: '3.1.8',
+    modelVersion: '3.1.9',
     status: 'open',
     values: {
       sourceVoltageV: null,

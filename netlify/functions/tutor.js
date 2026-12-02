@@ -1,5 +1,5 @@
 /**
- * Mamal AI v3.1.8 - Hardened Netlify Serverless Function for Gemini AI Tutor
+ * Mamal AI v3.1.9 - Hardened Netlify Serverless Function for Gemini AI Tutor
  * Uses x-goog-api-key header, maxOutputTokens: mode === 'agent' ? 2048 : 1024, Socratic guidance,
  * strict Origin/Referer CORS allowlist, 24KB payload cap, per-IP rate limiting, and 12s timeout.
  */
@@ -7,8 +7,8 @@
 const MAX_BODY_BYTES = 24 * 1024;
 const MAX_QUESTION_LEN = 600;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 20;
-const UPSTREAM_TIMEOUT_MS = 12000;
+const RATE_LIMIT_MAX_REQUESTS = 30;
+const UPSTREAM_TIMEOUT_MS = 18000;
 
 const ipBuckets = new Map();
 
@@ -75,6 +75,17 @@ const ALLOWED_ACTION_TYPES = new Set([
   'REMOVE_COMPONENT',
   'CENTER_VIEW',
 ]);
+
+export function resolveKeyPool(mode, env = process.env) {
+  const kMain = (env.GEMINI_API_KEY || '').trim();
+  const kAgent = (env.GEMINI_AGENT_API_KEY || '').trim();
+  const k2 = (env.GEMINI_API_KEY_2 || '').trim();
+  const k3 = (env.GEMINI_API_KEY_3 || '').trim();
+  const ordered = mode === 'agent'
+    ? [kAgent, kMain, k2, k3]
+    : [kMain, k2, k3, kAgent];
+  return [...new Set(ordered.filter(Boolean))];
+}
 
 export function parseAgentActions(rawText) {
   if (typeof rawText !== 'string') return { cleanMessage: '', actions: [] };
@@ -145,8 +156,8 @@ export async function handler(event) {
     return { statusCode: 429, headers, body: JSON.stringify({ error: 'RATE_LIMITED', fallback: true }) };
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const anyConfiguredKey = resolveKeyPool('tutor').length > 0;
+  if (!anyConfiguredKey) {
     return {
       statusCode: 503,
       headers,
@@ -221,49 +232,66 @@ ${recentHistoryText}
 رسالة الطالب الحالية: ${question || 'حلّل دائرتي الحالية ووجّهني للخطوة العملية التالية.'}
 اللغة الافتراضية: ${locale}`;
 
-    // v3.1.7.2: gemini-2.5-flash returns HTTP 404 on new projects; default to stable gemini-3.5-flash-lite with fallback to gemini-3.8-flash
+    // v3.1.9: Highest-quality Arabic & Agent accuracy — gemini-3.8-flash primary, gemini-3.6-flash full fallback (no Lite)
     const envModel = (process.env.GEMINI_MODEL || '').trim().replace(/^models\//, '');
     const candidateModels = envModel
-      ? [envModel, 'gemini-3.5-flash-lite', 'gemini-3.8-flash']
-      : ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+      ? [envModel, 'gemini-3.8-flash', 'gemini-3.6-flash']
+      : ['gemini-3.8-flash', 'gemini-3.6-flash'];
     const modelsToTry = [...new Set(candidateModels)];
+    const keyPool = resolveKeyPool(mode);
 
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
 
     let apiResp = null;
     let activeModel = modelsToTry[0];
+    const reqPayload = JSON.stringify({
+      system_instruction: { parts: [{ text: activeSystemPrompt }] },
+      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      generationConfig: {
+        temperature: 0.35,
+        maxOutputTokens: mode === 'agent' ? 2048 : 1024,
+      },
+    });
+
     try {
-      for (const m of modelsToTry) {
+      outer: for (const m of modelsToTry) {
         activeModel = m;
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
-        apiResp = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
-          },
-          signal: controller.signal,
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: activeSystemPrompt }] },
-            contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-            generationConfig: {
-              temperature: 0.35,
-              maxOutputTokens: 1024,
+        for (const key of keyPool) {
+          apiResp = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': key,
             },
-          }),
-        });
-        if (apiResp.ok || apiResp.status !== 404) break;
+            signal: controller.signal,
+            body: reqPayload,
+          });
+          if (apiResp.ok) break outer;
+          if (apiResp.status === 429 || apiResp.status === 503 || apiResp.status === 500) continue;
+          if (apiResp.status === 404) break;
+          if (apiResp.status === 401 || apiResp.status === 403) continue;
+          break outer;
+        }
       }
     } finally {
       clearTimeout(timer);
     }
 
-    if (!apiResp.ok) {
+    if (!apiResp || !apiResp.ok) {
+      const st = apiResp?.status || 502;
+      if (st === 429 || st === 503) {
+        return {
+          statusCode: 429,
+          headers,
+          body: JSON.stringify({ error: 'GEMINI_BUSY', upstreamStatus: st, fallback: true }),
+        };
+      }
       return {
         statusCode: 502,
         headers,
-        body: JSON.stringify({ error: 'GEMINI_UPSTREAM_ERROR', upstreamStatus: apiResp.status, fallback: true }),
+        body: JSON.stringify({ error: 'GEMINI_UPSTREAM_ERROR', upstreamStatus: st, fallback: true }),
       };
     }
 
