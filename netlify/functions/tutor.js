@@ -8,7 +8,7 @@ const MAX_BODY_BYTES = 24 * 1024;
 const MAX_QUESTION_LEN = 600;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 30;
-const UPSTREAM_TIMEOUT_MS = 18000;
+const UPSTREAM_TIMEOUT_MS = 25000;
 
 const ipBuckets = new Map();
 
@@ -16,7 +16,7 @@ const ALLOWED_ORIGIN_PATTERNS = [
   /^https:\/\/mamal-ai\.netlify\.app$/,
   /^https:\/\/[a-z0-9-]+--mamal-ai\.netlify\.app$/,
   /^https:\/\/mamal-ai\.vercel\.app$/,
-  /^https:\/\/mamal-ai-[a-z0-9-]+-omarengineertaiz-dotcoms-projects\.vercel\.app$/,
+  /^https:\/\/mamal-[a-z0-9-]+-omarengineertaiz-dotcom[a-z0-9-]*\.vercel\.app$/,
   /^http:\/\/localhost(:\d+)?$/,
   /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];
@@ -251,6 +251,7 @@ ${recentHistoryText}
       generationConfig: {
         temperature: 0.35,
         maxOutputTokens: mode === 'agent' ? 2048 : 1024,
+        thinkingConfig: { thinkingLevel: 'minimal' },
       },
     });
 
