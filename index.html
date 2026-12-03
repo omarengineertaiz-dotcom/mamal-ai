@@ -546,7 +546,8 @@
         overflow: hidden !important;
         transition: transform 0.24s ease, height 0.18s ease;
       }
-      .lab-side-drawer.open {
+      .lab-side-drawer.open,
+      html[dir="ltr"] .lab-side-drawer.open {
         transform: translateY(0) !important;
       }
       .lab-side-drawer.mobile-expanded {
@@ -663,6 +664,13 @@
       margin-top: 58px;
       height: calc(100dvh - 58px);
       overflow: hidden;
+    }
+    body.lab-locked .app-content,
+    body.lab-locked .view-container,
+    body.lab-locked #view-lab.active {
+      height: 100% !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
     }
     @media (max-width: 768px) {
       body.lab-locked .app-shell {
@@ -954,7 +962,7 @@
         <div class="brand-symbol">⚡</div>
         <div class="brand-text-title">
           <span data-i18n="brandName">معمل AI</span>
-          <span class="brand-badge">v3.1.9</span>
+          <span class="brand-badge">v3.2</span>
         </div>
       </a>
     </div>
@@ -977,6 +985,7 @@
         <a href="#/lab" class="nav-btn" data-route="lab" id="navLinkLab" aria-label="المختبر التفاعلي" tabindex="0"><span class="nav-icon">⚡</span><span class="nav-label" data-i18n="navLab">المختبر التفاعلي</span></a>
         <a href="#/guide" class="nav-btn" data-route="guide" id="navLinkGuide" aria-label="دليل الاستخدام" tabindex="0"><span class="nav-icon">📖</span><span class="nav-label" data-i18n="navGuide">دليل الاستخدام</span></a>
         <a href="#/about" class="nav-btn" data-route="about" id="navLinkAbout" aria-label="عن المشروع" tabindex="0"><span class="nav-icon">ℹ️</span><span class="nav-label" data-i18n="navAbout">عن المشروع</span></a>
+        <button type="button" class="nav-btn" id="navBtnFeedback" aria-label="تقديم اقتراح أو ملاحظة" tabindex="0"><span class="nav-icon">💬</span><span class="nav-label" data-i18n="fbBtn">💬 اقتراح</span></button>
       </nav>
       <div class="sidebar-footer">
         <button class="btn-toggle-sidebar" id="btnToggleSidebarCollapse" aria-label="إغلاق القائمة" tabindex="0"><span>✕</span><span data-i18n="collapseLabel">إغلاق القائمة</span></button>
@@ -1215,17 +1224,17 @@
               </div>
 
               <div class="ai-mode-switch" role="tablist" aria-label="وضع الذكاء الاصطناعي">
-                <button type="button" class="ai-mode-btn active" id="btnAiModeTutor" role="tab" aria-selected="true">🎓 مرشد تعليمي</button>
-                <button type="button" class="ai-mode-btn" id="btnAiModeAgent" role="tab" aria-selected="false">🤖 وكيل تنفيذي</button>
+                <button type="button" class="ai-mode-btn active" id="btnAiModeTutor" role="tab" aria-selected="true" data-i18n="aiModeTutor">🎓 مرشد تعليمي</button>
+                <button type="button" class="ai-mode-btn" id="btnAiModeAgent" role="tab" aria-selected="false" data-i18n="aiModeAgent">🤖 وكيل تنفيذي</button>
               </div>
               <div class="agent-quick-bar" id="agentQuickBar">
-                <button type="button" class="agent-quick-chip" data-quick-template="ohm" data-agent-prompt="ابنِ لي دائرة قانون أوم مع بطارية 9 فولت ومقاومة 330 أوم وLED محمي وفولتميتر">⚡ قانون أوم</button>
-                <button type="button" class="agent-quick-chip" data-quick-template="divider" data-agent-prompt="ابنِ لي دائرة مقسم جهد بمقاومتين 1 كيلوأوم مع بطارية 10 فولت وفولتميتر على المقاومة الثانية">📊 مقسم جهد</button>
-                <button type="button" class="agent-quick-chip" data-quick-template="ac_scope" data-agent-prompt="ابنِ لي دائرة تيار متردد AC بتردد 50 هرتز مع مقاومة وراسم إشارة موصول بالتوازي">〰️ AC + راسم</button>
-                <button type="button" class="agent-quick-chip" data-agent-prompt="افحص دائرتي الحالية وأصلح أي خطأ في التوصيل أو القيم مباشرة على اللوحة">🔧 أصلح دائرتي</button>
+                <button type="button" class="agent-quick-chip" data-quick-template="ohm" data-agent-prompt="ابنِ لي دائرة قانون أوم مع بطارية 9 فولت ومقاومة 330 أوم وLED محمي وفولتميتر" data-i18n="chipOhm">⚡ قانون أوم</button>
+                <button type="button" class="agent-quick-chip" data-quick-template="divider" data-agent-prompt="ابنِ لي دائرة مقسم جهد بمقاومتين 1 كيلوأوم مع بطارية 10 فولت وفولتميتر على المقاومة الثانية" data-i18n="chipDivider">📊 مقسم جهد</button>
+                <button type="button" class="agent-quick-chip" data-quick-template="ac_scope" data-agent-prompt="ابنِ لي دائرة تيار متردد AC بتردد 50 هرتز مع مقاومة وراسم إشارة موصول بالتوازي" data-i18n="chipAcScope">〰️ AC + راسم</button>
+                <button type="button" class="agent-quick-chip" data-agent-prompt="افحص دائرتي الحالية وأصلح أي خطأ في التوصيل أو القيم مباشرة على اللوحة" data-i18n="chipFix">🔧 أصلح دائرتي</button>
               </div>
               <div class="tutor-chat-feed" id="tutorChatFeed">
-                <div class="chat-bubble ai" id="tutorMessageBox">مرحباً! أخبرني بالدائرة التي تريد بناءها (مثلاً: «أريد عمل دائرة قانون أوم») وسأرشدك خطوة بخطوة وأتحقق من توصيلاتك على اللوحة.</div>
+                <div class="chat-bubble ai" id="tutorMessageBox" data-i18n="tutorWelcome">مرحباً! أخبرني بالدائرة التي تريد بناءها (مثلاً: «أريد عمل دائرة قانون أوم») وسأرشدك خطوة بخطوة وأتحقق من توصيلاتك على اللوحة.</div>
               </div>
 
               <button type="button" id="btnAskAiAnalyze" class="lab-cmd-btn" style="width:100%; justify-content:center; border-color: rgba(255,129,44,0.45); color: var(--accent-orange);" data-i18n="tutorAnalyzeBtn">✨ حلّل دائرتي الآن</button>
@@ -1532,7 +1541,10 @@
           <option value="experiment" data-i18n="fbOptExp">طلب تجربة هندسية</option>
         </select>
         <textarea id="fbMessage" rows="4" required placeholder="اكتب اقتراحك أو ملاحظتك هنا..." data-i18n-placeholder="fbPlaceholder" class="styled-input" style="resize:vertical;"></textarea>
-        <button type="submit" class="glass-card-interactive glass-btn-primary" style="padding:9px;" data-i18n="fbSubmit">إرسال الملاحظة</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnSendFeedbackGmail" class="glass-card-interactive glass-btn-primary" style="flex:1; padding:9px; justify-content:center;" data-i18n="fbGmailWeb">🌐 إرسال عبر Gmail ويب</button>
+          <button type="submit" class="lab-cmd-btn" style="flex:1; padding:9px; justify-content:center;" data-i18n="fbSubmit">📧 إرسال عبر تطبيق البريد</button>
+        </div>
         <div id="fbStatus" style="font-size:12px; color:#22C55E; display:none;"></div>
       </form>
     </div>
@@ -1655,6 +1667,8 @@
       const probeColLbl = document.getElementById('propProbeColorLbl');
       if (probeColLbl) probeColLbl.textContent = lang === 'ar' ? 'لون المؤشر المنطقي (Probe Color):' : 'Logic Probe Color:';
       renderMultisimIconBar();
+      if (typeof renderPresetExperiments === 'function') renderPresetExperiments();
+      if (typeof setAiAssistantMode === 'function') setAiAssistantMode(aiAssistantMode);
       updateDrawerArrows();
       if (activeRoute === 'lab') render();
     }
@@ -2046,7 +2060,7 @@
       const boxW = Math.max(260, (maxX - minX) + pad * 2);
       const boxH = Math.max(200, (maxY - minY) + pad * 2);
       const fitZoom = Math.min(BASE_W / boxW, BASE_H / boxH);
-      viewBoxState.zoom = Math.max(0.7, Math.min(1.05, Number(fitZoom.toFixed(2))));
+      viewBoxState.zoom = Math.max(0.7, Math.min(1.0, Number(fitZoom.toFixed(2))));
       const viewW = BASE_W / viewBoxState.zoom;
       const viewH = BASE_H / viewBoxState.zoom;
       viewBoxState.x = (minX + maxX) / 2 - viewW / 2;
@@ -2416,7 +2430,8 @@
       const svg = document.getElementById('circuitCanvas');
       if (!bar || !svg) return;
       const comp = labState.components.find((c) => c.id === labState.selectedComponentId);
-      if (!comp || selectedCompIds.size > 1 || labState.selectedPortId) { bar.classList.remove('visible'); document.getElementById('floatBtnDrag')?.classList.remove('visible'); return; }
+      if (!comp || labState.selectedPortId) { bar.classList.remove('visible'); document.getElementById('floatBtnDrag')?.classList.remove('visible'); return; }
+      const isMulti = selectedCompIds.size > 1;
       const ctm = svg.getScreenCTM();
       const wrapRect = svg.parentElement?.getBoundingClientRect();
       if (!ctm || !wrapRect) return;
@@ -2463,12 +2478,19 @@
         meterViewBtn.style.display = isInst ? 'inline-flex' : 'none';
         meterViewBtn.textContent = currentLang === 'en' ? (comp.kind === 'oscilloscope' ? '〰️ Scope' : '📟 Read') : (comp.kind === 'oscilloscope' ? '〰️ الشاشة' : '📟 شاشة');
       }
-      bar.classList.add('visible');
-      const bw = bar.offsetWidth || 156;
-      const bh = bar.offsetHeight || 36;
-      bar.style.left = `${Math.max(8, Math.min(wrapRect.width - bw - 8, screenPt.x - wrapRect.left - bw / 2))}px`;
-      bar.style.top = `${Math.max(8, screenPt.y - wrapRect.top - bh - 10)}px`;
+      if (isMulti) {
+        bar.classList.remove('visible');
+      } else {
+        bar.classList.add('visible');
+        const bw = bar.offsetWidth || 156;
+        const bh = bar.offsetHeight || 36;
+        bar.style.left = `${Math.max(8, Math.min(wrapRect.width - bw - 8, screenPt.x - wrapRect.left - bw / 2))}px`;
+        bar.style.top = `${Math.max(8, screenPt.y - wrapRect.top - bh - 10)}px`;
+      }
       if (dragPill) {
+        dragPill.textContent = isMulti
+          ? (currentLang === 'ar' ? `⠿ تحريك (${selectedCompIds.size})` : `⠿ Move (${selectedCompIds.size})`)
+          : (currentLang === 'ar' ? '⠿ تحريك' : '⠿ Move');
         const ptBot = svg.createSVGPoint();
         ptBot.x = comp.position.x + 60;
         ptBot.y = comp.position.y + (isVert ? 106 : 86);
@@ -2666,15 +2688,15 @@
     function computeWirePath(wire, baseRoutes) {
       const hasRotated = labState.components.some((c) => (c.rotation || 0) !== 0 || c.ports.length !== 2);
       const dy = wireOffsets.get(wire.id) || 0;
-      if (!hasRotated) {
+      if (!hasRotated && (!dy || Math.abs(dy) < 1)) {
         const r = baseRoutes.get(wire.id);
-        if (r) return buildOffsetPath(r.points, dy);
+        if (r) return pointsToPath(r.points);
       }
       const a = getPortWorldCoords(wire.fromPortId);
       const b = getPortWorldCoords(wire.toPortId);
       if (!a || !b) return '';
-      const s1 = { x: a.x + a.dx * 22, y: a.y + a.dy * 22 };
-      const s2 = { x: b.x + b.dx * 22, y: b.y + b.dy * 22 };
+      const s1 = { x: a.x + a.dx * 24, y: a.y + a.dy * 24 };
+      const s2 = { x: b.x + b.dx * 24, y: b.y + b.dy * 24 };
       const midY = Math.round((s1.y + s2.y) / 2 + dy);
       return pointsToPath([a, s1, { x: s1.x, y: midY }, { x: s2.x, y: midY }, s2, b]);
     }
@@ -2970,9 +2992,12 @@
           e.stopPropagation();
 
           if (e.ctrlKey || e.metaKey) {
+            if (labState.selectedComponentId && !selectedCompIds.has(labState.selectedComponentId)) {
+              selectedCompIds.add(labState.selectedComponentId);
+            }
             if (selectedCompIds.has(comp.id)) selectedCompIds.delete(comp.id);
             else selectedCompIds.add(comp.id);
-            labState.selectedComponentId = comp.id;
+            labState.selectedComponentId = selectedCompIds.has(comp.id) ? comp.id : ([...selectedCompIds][0] || null);
             syncSelectionClasses();
             return;
           }
@@ -3211,9 +3236,9 @@
     window.addEventListener('keydown', (e) => {
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey ? redo(labState) : undo(labState)) render(); return; }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); if (redo(labState)) render(); return; }
-      if (e.key.toLowerCase() === 'r' && labState.selectedComponentId) { e.preventDefault(); rotateComponent(labState.selectedComponentId); return; }
+      if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.key.toLowerCase() === 'z')) { e.preventDefault(); if (e.shiftKey ? redo(labState) : undo(labState)) render(); return; }
+      if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyY' || e.key.toLowerCase() === 'y')) { e.preventDefault(); if (redo(labState)) render(); return; }
+      if ((e.code === 'KeyR' || e.key.toLowerCase() === 'r') && labState.selectedComponentId) { e.preventDefault(); rotateComponent(labState.selectedComponentId); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') {
         if (selectedCompIds.size > 0) {
           e.preventDefault();
@@ -3226,19 +3251,39 @@
       if (e.key === 'Escape') {
         labState.selectedPortId = null; labState.selectedComponentId = null; selectedWireId = null; selectedCompIds.clear();
         const temp = document.getElementById('tempWire'); if (temp) temp.style.display = 'none';
-        closePropModal(); closeComponentPicker(); hideContextMenu(); syncSelectionClasses(); return;
+        closePropModal(); closeComponentPicker(); hideContextMenu();
+        document.getElementById('meterPopupModal')?.classList.remove('open');
+        document.getElementById('oscPopupModal')?.classList.remove('open');
+        document.getElementById('feedbackModal')?.classList.remove('open');
+        if (typeof setActiveDrawer === 'function') setActiveDrawer(null);
+        syncSelectionClasses(); return;
       }
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && labState.selectedComponentId) {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) && (selectedCompIds.size > 0 || labState.selectedComponentId)) {
         e.preventDefault();
-        const comp = labState.components.find((c) => c.id === labState.selectedComponentId);
-        if (!comp) return;
+        const ids = selectedCompIds.size > 0 ? [...selectedCompIds] : [labState.selectedComponentId];
         const step = e.shiftKey ? 30 : 10;
-        const prevPos = { x: comp.position.x, y: comp.position.y };
         let dx = 0, dy = 0;
         if (e.key === 'ArrowLeft') dx = -step; if (e.key === 'ArrowRight') dx = step;
         if (e.key === 'ArrowUp') dy = -step; if (e.key === 'ArrowDown') dy = step;
-        if (moveComponent(labState, comp.id, { x: comp.position.x + dx, y: comp.position.y + dy }, { minX: -400, maxX: 2000, minY: -200, maxY: 1200 })) {
-          commitMove(labState, prevPos, comp.position); render();
+        const groupStarts = new Map();
+        let anyMoved = false;
+        ids.forEach((id) => {
+          const cObj = labState.components.find((c) => c.id === id);
+          if (!cObj) return;
+          groupStarts.set(id, { x: cObj.position.x, y: cObj.position.y });
+          if (moveComponent(labState, id, { x: cObj.position.x + dx, y: cObj.position.y + dy }, { minX: -400, maxX: 2000, minY: -200, maxY: 1200 })) {
+            anyMoved = true;
+          }
+        });
+        if (anyMoved) {
+          if (groupStarts.size > 1) commitGroupMove(labState, groupStarts);
+          else {
+            const onlyId = ids[0];
+            const cObj = labState.components.find((c) => c.id === onlyId);
+            if (cObj) commitMove(labState, groupStarts.get(onlyId), cObj.position);
+          }
+          circuitDirty = true;
+          render();
         }
       }
     });
@@ -3444,7 +3489,14 @@
     document.getElementById('btnClearCircuit')?.addEventListener('click', () => {
       if (!labState.components.length && !labState.wires.length) return;
       if (!window.confirm('هل تريد مسح جميع المكونات والأسلاك؟ يمكنك التراجع عن هذه الخطوة.')) return;
-      if (clearCircuit(labState)) { wireOffsets.clear(); wireColors.clear(); selectedCompIds.clear(); selectedWireId = null; resetTransientState(); render(); }
+      if (clearCircuit(labState)) {
+        wireOffsets.clear(); wireColors.clear(); selectedCompIds.clear(); selectedWireId = null;
+        currentCircuitName = t('labDefaultTitle');
+        const titleEl = document.getElementById('activeExperimentTitle');
+        if (titleEl) titleEl.textContent = currentCircuitName;
+        circuitDirty = false;
+        resetTransientState(); render();
+      }
     });
     document.getElementById('btnCurrentDir')?.addEventListener('click', () => {
       currentFlowDirection = currentFlowDirection === 'cw' ? 'ccw' : 'cw';
@@ -3540,7 +3592,7 @@
         question: questionText.trim(),
         history: tutorHistory.slice(-6),
         evidence: {
-          modelVersion: '3.1.9',
+          modelVersion: '3.2.0',
           status: sim.status,
           diagnostics: sim.diagnostics,
           measurements: sim.values,
@@ -3650,31 +3702,42 @@
 
     // Feedback Modal
     const fbModal = document.getElementById('feedbackModal');
-    document.getElementById('btnOpenFeedback')?.addEventListener('click', () => fbModal?.classList.add('open'));
+    const openFeedbackModal = () => { closeMobileDrawer(); fbModal?.classList.add('open'); };
+    document.getElementById('btnOpenFeedback')?.addEventListener('click', openFeedbackModal);
+    document.getElementById('navBtnFeedback')?.addEventListener('click', openFeedbackModal);
     document.getElementById('btnCloseFeedback')?.addEventListener('click', () => fbModal?.classList.remove('open'));
     fbModal?.addEventListener('click', (e) => { if (e.target === fbModal) fbModal.classList.remove('open'); });
-    document.getElementById('feedbackForm')?.addEventListener('submit', (e) => {
-      e.preventDefault();
+    function sendFeedbackVia(channel) {
       const msgEl = document.getElementById('fbMessage');
       const statusEl = document.getElementById('fbStatus');
       const fbTypeVal = document.getElementById('fbType')?.value || 'suggestion';
-      const fbMsgVal = msgEl?.value || '';
+      const fbMsgVal = (msgEl?.value || '').trim();
+      if (!fbMsgVal) { msgEl?.focus(); return; }
       const items = JSON.parse(localStorage.getItem('mamal_ai_feedback') || '[]');
       items.push({ type: fbTypeVal, message: fbMsgVal, date: new Date().toISOString() });
       localStorage.setItem('mamal_ai_feedback', JSON.stringify(items));
       const typeLabels = { suggestion: 'اقتراح ميزة جديدة', bug: 'الإبلاغ عن مشكلة', experiment: 'طلب تجربة هندسية' };
       const subj = encodeURIComponent(`[اقتراحات معمل AI] ${typeLabels[fbTypeVal] || fbTypeVal}`);
-      const body = encodeURIComponent(`النوع: ${typeLabels[fbTypeVal] || fbTypeVal}\nالإصدار: v3.1.9\n\nالرسالة:\n${fbMsgVal}`);
-      const mailtoUrl = `mailto:omar.engineer.taiz@gmail.com?subject=${subj}&body=${body}`;
-      window.location.href = mailtoUrl;
+      const body = encodeURIComponent(`النوع: ${typeLabels[fbTypeVal] || fbTypeVal}\nالإصدار: v3.2\n\nالرسالة:\n${fbMsgVal}`);
+      if (channel === 'gmail') {
+        const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=omar.engineer.taiz@gmail.com&su=${subj}&body=${body}`;
+        window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        window.location.href = `mailto:omar.engineer.taiz@gmail.com?subject=${subj}&body=${body}`;
+      }
       if (msgEl) msgEl.value = '';
       if (statusEl) {
-        statusEl.textContent = currentLang === 'en'
-          ? 'Opening your email app to send to Mamal AI Suggestions...'
-          : 'تم فتح تطبيق البريد لإرسال ملاحظتك مباشرة إلى صندوق اقتراحات معمل AI.';
+        statusEl.textContent = channel === 'gmail'
+          ? (currentLang === 'en' ? 'Opened Gmail Web with your feedback ready to send!' : 'تم فتح Gmail ويب برسالتك جاهزة للإرسال مباشرة إلى اقتراحات معمل AI!')
+          : (currentLang === 'en' ? 'Opening your email app to send to Mamal AI Suggestions...' : 'تم فتح تطبيق البريد لإرسال ملاحظتك مباشرة إلى صندوق اقتراحات معمل AI.');
         statusEl.style.display = 'block';
-        setTimeout(() => { statusEl.style.display = 'none'; fbModal?.classList.remove('open'); }, 2200);
+        setTimeout(() => { statusEl.style.display = 'none'; fbModal?.classList.remove('open'); }, 2400);
       }
+    }
+    document.getElementById('btnSendFeedbackGmail')?.addEventListener('click', () => sendFeedbackVia('gmail'));
+    document.getElementById('feedbackForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      sendFeedbackVia('mailto');
     });
 
         // Mobile group select & bottom-sheet close buttons
@@ -4184,9 +4247,10 @@
       const box = document.createElement('div');
       box.className = 'agent-action-banner';
       const txt = document.createElement('span');
+      const arActionWord = count === 1 ? 'تعديلاً واحداً' : (count === 2 ? 'تعديلين' : (count >= 3 && count <= 10 ? `${count} تعديلات` : `${count} تعديلاً`));
       txt.textContent = currentLang === 'en'
-        ? `🤖 Agent applied ${count} action(s) on canvas`
-        : `🤖 نفّذ الوكيل ${count} تعديل(ات) على اللوحة`;
+        ? `🤖 Agent applied ${count} ${count === 1 ? 'action' : 'actions'} on canvas`
+        : `🤖 نفّذ الوكيل ${arActionWord} على اللوحة`;
       const undoBtn = document.createElement('button');
       undoBtn.type = 'button';
       undoBtn.className = 'lab-cmd-btn';

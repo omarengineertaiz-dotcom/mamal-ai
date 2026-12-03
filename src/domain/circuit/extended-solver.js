@@ -559,7 +559,11 @@ export function simulateExtended(snapshot) {
     if (c.kind === 'voltmeter' && c.ports.length >= 2) {
       const vMeas = nodeV(c.ports[0].id) - nodeV(c.ports[1].id);
       const valV = Math.abs(vMeas) < 1e-4 ? 0 : vMeas;
-      const disp = c.meterMode === 'AC' ? `${Math.abs(valV).toFixed(2)}V~` : `${valV.toFixed(2)}V`;
+      const absV = Math.abs(valV);
+      const isSmallMv = absV > 1e-6 && absV < 0.1;
+      const disp = c.meterMode === 'AC'
+        ? (isSmallMv ? `${(absV * 1000).toFixed(1)}mV~` : `${absV.toFixed(2)}V~`)
+        : (isSmallMv ? `${(valV * 1000).toFixed(1)}mV` : `${valV.toFixed(2)}V`);
       result.meterReadings[c.id] = disp;
       const isSeriesBlock = totalI < 5e-6 && Math.abs(Vs) > 0.5 && Math.abs(valV) > 0.5 && Math.abs(valV) >= 0.75 * Math.abs(Vs);
       if (isSeriesBlock) seriesMeterBlockers.push(c);
